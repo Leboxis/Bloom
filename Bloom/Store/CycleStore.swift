@@ -16,23 +16,35 @@ final class CycleStore {
     private let storageURL: URL
 
     init(calendar: Calendar = .current) {
-        self.engine = CycleEngine(calendar: calendar)
-        self.storageURL = Self.resolveStorageURL()
+        let engine = CycleEngine(calendar: calendar)
+        let storageURL = Self.resolveStorageURL()
+        self.engine = engine
+        self.storageURL = storageURL
+
+        let shouldPersistInitialSeed: Bool
+        let initialSettings: CycleSettings
 
         if let loaded = Self.loadPayload(from: storageURL) {
+            initialSettings = loaded.settings
             self.settings = loaded.settings
             self.records = loaded.records
             self.trackingStartDate = loaded.trackingStartDate
+            shouldPersistInitialSeed = false
         } else {
             let defaults = CycleSettings.defaultSettings(calendar: calendar)
+            initialSettings = defaults
             self.settings = defaults
             self.trackingStartDate = defaults.lastPeriodStartDate
-            self.records = Self.seedInitialRecords(settings: defaults, engine: CycleEngine(calendar: calendar))
-            self.save()
+            self.records = Self.seedInitialRecords(settings: defaults, engine: engine)
+            shouldPersistInitialSeed = true
         }
 
         // Start unlocked if Face ID is disabled; otherwise AppLockGateView prompts Face ID
-        self.isUnlocked = !self.settings.faceIDEnabled
+        self.isUnlocked = !initialSettings.faceIDEnabled
+
+        if shouldPersistInitialSeed {
+            self.save()
+        }
     }
 
     // MARK: - Derived Snapshots
