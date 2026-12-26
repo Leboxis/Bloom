@@ -4,7 +4,7 @@ struct CycleDonutView: View {
     let bleedDays: Int
     let follicularDays: Int
     let lutealDays: Int
-    let lutealRange: ClosedRange<Int>? = nil
+    let lutealRange: ClosedRange<Int>?
     var lang: AppLanguage = .fr
 
     private let ringDiameter: CGFloat = 176
