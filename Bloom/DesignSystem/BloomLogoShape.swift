@@ -1,64 +1,159 @@
 ﻿import SwiftUI
 
-/// Pure SwiftUI vector logo for "About Bloom": a stylized droplet-shaped "b".
-struct BloomDropletBShape: Shape {
+/// Central luminous droplet-petal of the Bloom Lotus logo (normalized to 1024x1024 coordinates).
+struct BloomLotusCenterPetalShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let w = rect.width
-        let h = rect.height
+        let sx = rect.width / 1024.0
+        let sy = rect.height / 1024.0
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * sx, y: rect.minY + y * sy)
+        }
+
         var path = Path()
-
-        // Vertical stem of "b" tapering gently at the top like a droplet
-        let stemWidth = w * 0.22
-        let stemX = w * 0.26
-        let stemTop = h * 0.14
-        let bowlCenterY = h * 0.62
-        let bowlRadius = w * 0.28
-
-        path.addRoundedRect(
-            in: CGRect(x: stemX, y: stemTop, width: stemWidth, height: h * 0.68),
-            cornerSize: CGSize(width: stemWidth / 2, height: stemWidth / 2)
-        )
-
-        // Organic droplet bowl attached to the right side of the stem
-        var bowl = Path()
-        bowl.move(to: CGPoint(x: stemX + stemWidth * 0.5, y: bowlCenterY - bowlRadius))
-        bowl.addCurve(
-            to: CGPoint(x: stemX + stemWidth * 0.5 + bowlRadius * 1.45, y: bowlCenterY),
-            control1: CGPoint(x: stemX + stemWidth * 0.5 + bowlRadius * 0.95, y: bowlCenterY - bowlRadius * 1.05),
-            control2: CGPoint(x: stemX + stemWidth * 0.5 + bowlRadius * 1.45, y: bowlCenterY - bowlRadius * 0.5)
-        )
-        bowl.addCurve(
-            to: CGPoint(x: stemX + stemWidth * 0.5, y: bowlCenterY + bowlRadius),
-            control1: CGPoint(x: stemX + stemWidth * 0.5 + bowlRadius * 1.45, y: bowlCenterY + bowlRadius * 0.58),
-            control2: CGPoint(x: stemX + stemWidth * 0.5 + bowlRadius * 0.85, y: bowlCenterY + bowlRadius)
-        )
-        bowl.addLine(to: CGPoint(x: stemX + stemWidth * 0.5, y: bowlCenterY - bowlRadius))
-        bowl.closeSubpath()
-
-        path.addPath(bowl)
+        path.move(to: pt(512, 214))
+        path.addCurve(to: pt(650, 592), control1: pt(608, 358), control2: pt(656, 482))
+        path.addCurve(to: pt(512, 764), control1: pt(644, 688), control2: pt(586, 764))
+        path.addCurve(to: pt(374, 592), control1: pt(438, 764), control2: pt(380, 688))
+        path.addCurve(to: pt(512, 214), control1: pt(368, 482), control2: pt(416, 358))
+        path.closeSubpath()
         return path
     }
 }
 
+/// Left sweeping lotus petal (normalized to 1024x1024 coordinates).
+struct BloomLotusLeftPetalShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let sx = rect.width / 1024.0
+        let sy = rect.height / 1024.0
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * sx, y: rect.minY + y * sy)
+        }
+
+        var path = Path()
+        path.move(to: pt(512, 764))
+        path.addCurve(to: pt(186, 408), control1: pt(330, 744), control2: pt(194, 600))
+        path.addCurve(to: pt(466, 564), control1: pt(284, 404), control2: pt(392, 456))
+        path.addCurve(to: pt(512, 764), control1: pt(494, 608), control2: pt(506, 676))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Right sweeping lotus petal (normalized to 1024x1024 coordinates).
+struct BloomLotusRightPetalShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let sx = rect.width / 1024.0
+        let sy = rect.height / 1024.0
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * sx, y: rect.minY + y * sy)
+        }
+
+        var path = Path()
+        path.move(to: pt(512, 764))
+        path.addCurve(to: pt(838, 408), control1: pt(694, 744), control2: pt(830, 600))
+        path.addCurve(to: pt(558, 564), control1: pt(740, 404), control2: pt(632, 456))
+        path.addCurve(to: pt(512, 764), control1: pt(530, 608), control2: pt(518, 676))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Official Bloom "Lotus Velours & Brume" app mark rendered 100% in SwiftUI.
 struct BloomLogoBadge: View {
     var size: CGFloat = BloomGeometry.settingsBadgeSize
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
-                .fill(BloomColors.accentBleed)
+            // Deep velvety burgundy background
+            RadialGradient(
+                colors: [
+                    Color(hex: 0x8F435E),
+                    Color(hex: 0x6E2E47),
+                    Color(hex: 0x431829)
+                ],
+                center: UnitPoint(x: 0.5, y: 0.44),
+                startRadius: 0,
+                endRadius: size * 0.72
+            )
 
-            BloomDropletBShape()
-                .fill(Color.white)
-                .padding(size * 0.14)
+            // Soft rose ambient aura
+            RadialGradient(
+                colors: [
+                    Color(hex: 0xFCE4EC, alpha: 0.34),
+                    Color(hex: 0xB96A84, alpha: 0.10),
+                    Color(hex: 0x6E2E47, alpha: 0.0)
+                ],
+                center: .center,
+                startRadius: 0,
+                endRadius: size * 0.44
+            )
 
-            // Inner counter hole to sharpen the "b" silhouette
+            // Left sweeping petal
+            BloomLotusLeftPetalShape()
+                .fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color(hex: 0xE2EFE6, alpha: 0.92), location: 0.0),
+                            .init(color: Color(hex: 0xF7E6EC, alpha: 0.82), location: 0.32),
+                            .init(color: Color(hex: 0xD496AA, alpha: 0.46), location: 0.76),
+                            .init(color: Color(hex: 0x8A415B, alpha: 0.12), location: 1.0)
+                        ],
+                        startPoint: UnitPoint(x: 0.06, y: 0.08),
+                        endPoint: UnitPoint(x: 0.92, y: 0.94)
+                    )
+                )
+                .overlay(
+                    BloomLotusLeftPetalShape()
+                        .stroke(Color.white.opacity(0.34), lineWidth: max(0.5, size * 0.003))
+                )
+
+            // Right sweeping petal
+            BloomLotusRightPetalShape()
+                .fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color(hex: 0xE2EFE6, alpha: 0.92), location: 0.0),
+                            .init(color: Color(hex: 0xF7E6EC, alpha: 0.82), location: 0.32),
+                            .init(color: Color(hex: 0xD496AA, alpha: 0.46), location: 0.76),
+                            .init(color: Color(hex: 0x8A415B, alpha: 0.12), location: 1.0)
+                        ],
+                        startPoint: UnitPoint(x: 0.94, y: 0.08),
+                        endPoint: UnitPoint(x: 0.08, y: 0.94)
+                    )
+                )
+                .overlay(
+                    BloomLotusRightPetalShape()
+                        .stroke(Color.white.opacity(0.34), lineWidth: max(0.5, size * 0.003))
+                )
+
+            // Center luminous droplet petal
+            BloomLotusCenterPetalShape()
+                .fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.white, location: 0.0),
+                            .init(color: Color(hex: 0xFAF3F5, alpha: 0.95), location: 0.46),
+                            .init(color: Color(hex: 0xE7BAC9, alpha: 0.72), location: 0.82),
+                            .init(color: Color(hex: 0xB86B84, alpha: 0.28), location: 1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .overlay(
+                    BloomLotusCenterPetalShape()
+                        .stroke(Color.white.opacity(0.55), lineWidth: max(0.6, size * 0.0035))
+                )
+                .shadow(color: Color(hex: 0x280B17, alpha: 0.42), radius: size * 0.025, x: 0, y: size * 0.022)
+
+            // Subtle pearl-sage dewdrop accent under the bloom
             Circle()
-                .fill(BloomColors.accentBleed)
-                .frame(width: size * 0.17, height: size * 0.17)
-                .offset(x: size * 0.06, y: size * 0.10)
+                .fill(Color(hex: 0xCBE0D0, alpha: 0.88))
+                .frame(width: size * 0.028, height: size * 0.028)
+                .offset(y: size * 0.29)
         }
         .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
         .accessibilityHidden(true)
     }
 }

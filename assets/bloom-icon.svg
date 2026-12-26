@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Deep velvety burgundy background -->
+    <radialGradient id="bgPop" cx="50%" cy="44%" r="72%">
+      <stop offset="0%" stop-color="#8F435E"/>
+      <stop offset="52%" stop-color="#6E2E47"/>
+      <stop offset="100%" stop-color="#431829"/>
+    </radialGradient>
+
+    <!-- Soft ambient rose aura behind the lotus -->
+    <radialGradient id="auraPop" cx="50%" cy="50%" r="44%">
+      <stop offset="0%" stop-color="#FCE4EC" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#B96A84" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#6E2E47" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Crisp luminous center droplet petal with silky base fade -->
+    <linearGradient id="centerPop" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1.0"/>
+      <stop offset="46%" stop-color="#FAF3F5" stop-opacity="0.95"/>
+      <stop offset="82%" stop-color="#E7BAC9" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#B86B84" stop-opacity="0.28"/>
+    </linearGradient>
+
+    <!-- Left sweeping petal: high-contrast pearl-sage tip fading softly toward base -->
+    <linearGradient id="sidePopL" x1="6%" y1="8%" x2="92%" y2="94%">
+      <stop offset="0%" stop-color="#E2EFE6" stop-opacity="0.92"/>
+      <stop offset="32%" stop-color="#F7E6EC" stop-opacity="0.82"/>
+      <stop offset="76%" stop-color="#D496AA" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#8A415B" stop-opacity="0.12"/>
+    </linearGradient>
+
+    <!-- Right sweeping petal -->
+    <linearGradient id="sidePopR" x1="94%" y1="8%" x2="8%" y2="94%">
+      <stop offset="0%" stop-color="#E2EFE6" stop-opacity="0.92"/>
+      <stop offset="32%" stop-color="#F7E6EC" stop-opacity="0.82"/>
+      <stop offset="76%" stop-color="#D496AA" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#8A415B" stop-opacity="0.12"/>
+    </linearGradient>
+
+    <!-- Soft sculpting inner highlight -->
+    <linearGradient id="innerVeilPop" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+
+    <!-- Elevated depth shadow so the lotus lifts cleanly off the velvet background -->
+    <filter id="lotusLift" x="-22%" y="-22%" width="144%" height="144%">
+      <feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#280B17" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bgPop)"/>
+  <circle cx="512" cy="512" r="430" fill="url(#auraPop)"/>
+
+  <g filter="url(#lotusLift)">
+    <!-- Left sweeping lotus petal -->
+    <path d="M512 764 C330 744 194 600 186 408 C284 404 392 456 466 564 C494 608 506 676 512 764 Z"
+          fill="url(#sidePopL)" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="3"/>
+
+    <!-- Right sweeping lotus petal -->
+    <path d="M512 764 C694 744 830 600 838 408 C740 404 632 456 558 564 C530 608 518 676 512 764 Z"
+          fill="url(#sidePopR)" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="3"/>
+
+    <!-- Central luminous droplet petal -->
+    <path d="M512 214 C608 358 656 482 650 592 C644 688 586 764 512 764 C438 764 380 688 374 592 C368 482 416 358 512 214 Z"
+          fill="url(#centerPop)" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="3.5"/>
+
+    <!-- Subtle inner petal sheen -->
+    <path d="M512 308 C560 408 584 494 580 572 C576 636 548 680 512 680 C476 680 448 636 444 572 C440 494 464 408 512 308 Z"
+          fill="url(#innerVeilPop)"/>
+
+    <!-- Tiny pearl-sage dewdrop accent under the bloom -->
+    <circle cx="512" cy="806" r="14" fill="#CBE0D0" fill-opacity="0.88"/>
+  </g>
+</svg>

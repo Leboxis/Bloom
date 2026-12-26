@@ -16,6 +16,7 @@
       "developerName": "Leboxis",
       "subtitle": "Private on-device cycle tracker",
       "localizedDescription": "Bloom is a calm, private cycle tracker built 100% in SwiftUI. Track periods, intimacy, symptoms, and notes completely offline with optional Face ID lock, dual calendar styles, and personal cycle analytics.",
+      "iconURL": "https://raw.githubusercontent.com/Leboxis/Bloom/main/Bloom/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#7D3B54",
       "category": "lifestyle",
       "versions": [],
