@@ -21,6 +21,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "1.0.7",
+          "buildVersion": "7",
+          "date": "2026-12-26T11:21:33Z",
+          "localizedDescription": "- Traduction française complète (FR/EN commutable dans Réglages)\n- Prévisions adaptatives pour cycles réguliers et irréguliers (ovulation + fenêtre fertile + saisie 3–12 mois)\n- Journal des symptômes complet : 83 éléments répartis en 15 indicateurs",
+          "downloadURL": "https://github.com/Leboxis/Bloom/releases/download/v1.0.7/Bloom.ipa",
+          "size": 1480654,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.4",
           "buildVersion": "4",
           "date": "2026-12-26T10:01:36Z",
