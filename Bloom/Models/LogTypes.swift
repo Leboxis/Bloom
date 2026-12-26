@@ -24,6 +24,26 @@ enum CalendarVisualStyle: String, CaseIterable, Codable, Identifiable, Sendable 
     case bloomNative
     case editorialReference
 
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(String.self)
+        if rawValue == "BloomNative" {
+            self = .bloomNative
+        } else if let style = Self(rawValue: rawValue) {
+            self = style
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Unknown calendar visual style: \(rawValue)"
+            )
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
     var id: String { rawValue }
 
     var title: String {

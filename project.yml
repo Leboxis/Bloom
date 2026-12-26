@@ -13,6 +13,16 @@ settings:
     DEVELOPMENT_TEAM: ""
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
 
+schemes:
+  Bloom:
+    build:
+      targets:
+        Bloom: all
+        BloomTests: [testing]
+    test:
+      targets:
+        - BloomTests
+
 targets:
   Bloom:
     type: application
@@ -36,3 +46,17 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+
+  BloomTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: BloomTests
+    dependencies:
+      - target: Bloom
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.bloom.ios.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Bloom.app/Bloom"
+        BUNDLE_LOADER: "$(TEST_HOST)"

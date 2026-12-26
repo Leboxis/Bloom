@@ -90,12 +90,13 @@ struct CycleEngine {
 
     /// Extracts distinct period episodes `(startDate, durationDays)` sorted oldest -> newest.
     func extractPeriodClusters(from records: [String: DayRecord], maxMonthsBack: Int = 12, referenceDate: Date) -> [(start: Date, duration: Int)] {
-        let cutoff = calendar.date(byAdding: .month, value: -maxMonthsBack, to: startOfDay(referenceDate)) ?? startOfDay(referenceDate)
+        let today = startOfDay(referenceDate)
+        let cutoff = calendar.date(byAdding: .month, value: -maxMonthsBack, to: today) ?? today
         let sortedDates = records.values
             .filter { $0.period != nil }
             .compactMap { dateFromKey($0.id) }
             .map { startOfDay($0) }
-            .filter { $0 >= cutoff }
+            .filter { $0 >= cutoff && $0 <= today }
             .sorted()
 
         var clusters: [(start: Date, end: Date)] = []
@@ -134,7 +135,9 @@ struct CycleEngine {
             }
         }
 
-        let anchor = clusters.last?.start ?? startOfDay(settings.lastPeriodStartDate)
+        let loggedAnchor = clusters.last?.start
+        let settingsAnchor = startOfDay(settings.lastPeriodStartDate)
+        let anchor = loggedAnchor.map { max($0, settingsAnchor) } ?? settingsAnchor
         let completedCount = cycleLengths.count
 
         guard completedCount >= 1 else {
@@ -230,6 +233,8 @@ struct CycleEngine {
         let phase: CyclePhase
         if cycleDay <= periodDuration {
             phase = .bleed
+        } else if isFertile {
+            phase = .fertileWindow
         } else if cycleDay <= ovulationOffset + 1 {
             phase = .follicular
         } else {
@@ -314,7 +319,7 @@ struct CycleEngine {
 
         let filteredRecords = records.values.filter { record in
             guard let date = dateFromKey(record.id) else { return false }
-            return date >= cutoff
+            return date >= cutoff && date <= today
         }
 
         let periodRecords = filteredRecords.compactMap(\.period)

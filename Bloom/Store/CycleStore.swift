@@ -87,6 +87,11 @@ final class CycleStore {
         if day < trackingStartDate {
             trackingStartDate = day
         }
+        if day <= today,
+           let latestPeriodStart = engine.extractPeriodClusters(from: records, referenceDate: today).last?.start,
+           latestPeriodStart > settings.lastPeriodStartDate {
+            settings.lastPeriodStartDate = latestPeriodStart
+        }
         HapticManager.notification(.success, enabled: settings.hapticsEnabled)
         save()
     }
@@ -106,7 +111,7 @@ final class CycleStore {
         if start < trackingStartDate {
             trackingStartDate = start
         }
-        if start > settings.lastPeriodStartDate {
+        if start <= today && start > settings.lastPeriodStartDate {
             settings.lastPeriodStartDate = start
         }
         HapticManager.notification(.success, enabled: settings.hapticsEnabled)

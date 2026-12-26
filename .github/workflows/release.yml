@@ -34,6 +34,17 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: Run unit tests
+        run: |
+          xcodebuild \
+            -project Bloom.xcodeproj \
+            -scheme Bloom \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -derivedDataPath build-tests \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            test
+
       - name: Compute version and changelog
         id: meta
         run: |
