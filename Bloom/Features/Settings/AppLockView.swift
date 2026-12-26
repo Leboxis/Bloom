@@ -46,7 +46,7 @@ struct AppLockView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .navigationBarBackButtonHidden(true)
         .safeAreaInset(edge: .top) {
             ZStack {
@@ -65,7 +65,7 @@ struct AppLockView: View {
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 10)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
         .safeAreaInset(edge: .bottom) {
             PrimaryCTAButton(
@@ -77,7 +77,7 @@ struct AppLockView: View {
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 12)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
     }
 }

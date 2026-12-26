@@ -43,7 +43,7 @@ struct InfoSheet: View {
             }
         }
         .padding(24)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
     }

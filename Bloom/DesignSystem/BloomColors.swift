@@ -8,9 +8,28 @@ enum BloomColors {
     static let bgCardSecondary = Color.adaptive(light: 0xECEAE5, dark: 0x27272B)
     static let borderSubtle = Color.adaptive(light: 0xE4E1DA, dark: 0x2E2E33)
 
+    static let canvasBlush = Color.adaptive(light: 0xF1DCE5, dark: 0x251820)
+    static let canvasLavender = Color.adaptive(light: 0xECE5F1, dark: 0x1D1924)
+    static let canvasSage = Color.adaptive(light: 0xDFE9E1, dark: 0x152019)
+    static let canvasGradient = LinearGradient(
+        stops: [
+            .init(color: canvasBlush, location: 0.0),
+            .init(color: canvasLavender, location: 0.38),
+            .init(color: bgCanvas, location: 0.72),
+            .init(color: canvasSage, location: 1.0)
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+    static let referenceCanvasGradient = LinearGradient(
+        colors: [Color(hex: 0xFFF4F7), Color(hex: 0xF4F8F5), Color(hex: 0xF2F0F7)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
     // MARK: - Typography
     static let textPrimary = Color.adaptive(light: 0x1C1B19, dark: 0xF2F0EC)
-    static let textSecondary = Color.adaptive(light: 0x6E6B65, dark: 0x9A9790)
+    static let textSecondary = Color.adaptive(light: 0x686159, dark: 0x9A9790)
     static let textTertiary = Color.adaptive(light: 0xA39F98, dark: 0x63615C)
 
     // MARK: - Semantic Accents
@@ -29,7 +48,6 @@ enum BloomColors {
 
     // MARK: - Reference Calendar Palette (IMG_8233.JPG)
     enum ReferenceCalendar {
-        static let background = Color(hex: 0xFFFFFF)
         static let primaryText = Color(hex: 0x111111)
         static let fertileTeal = Color(hex: 0x3C8D99)
         static let periodCoral = Color(hex: 0xF45D81)

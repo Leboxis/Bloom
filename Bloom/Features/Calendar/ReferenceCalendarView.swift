@@ -40,7 +40,7 @@ struct ReferenceCalendarView: View {
                 .padding(.top, 18)
                 .padding(.bottom, 40)
             }
-            .background(BloomColors.ReferenceCalendar.background.ignoresSafeArea())
+            .background(BloomColors.referenceCanvasGradient.ignoresSafeArea())
             .onAppear {
                 guard !hasScrolledToToday else { return }
                 hasScrolledToToday = true

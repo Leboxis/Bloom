@@ -73,8 +73,8 @@ struct AboutCycleSheet: View {
                             lang: lang
                         ))
                         Text(L10n.t(
-                            "Ranges widen when your cycles vary. Ovulation clues can refine the fertile window.",
-                            fr: "Les fourchettes s’élargissent si vos cycles varient. Les indices d’ovulation affinent la fenêtre fertile.",
+                            "Each logged period refines the next estimate. Ovulation clues can refine the fertile window.",
+                            fr: "Chaque règle enregistrée affine la prochaine estimation. Les indices d’ovulation affinent la fenêtre fertile.",
                             lang: lang
                         ))
                         Text(L10n.t(
@@ -130,14 +130,14 @@ struct AboutCycleSheet: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.bottom, 24)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .safeAreaInset(edge: .bottom) {
             PrimaryCTAButton(title: L10n.t("Close", fr: "Fermer", lang: lang)) {
                 dismiss()
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 12)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
     }
 

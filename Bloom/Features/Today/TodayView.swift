@@ -49,7 +49,7 @@ struct TodayView: View {
             .padding(.top, 12)
             .padding(.bottom, 32)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
             case .aboutCycle:
@@ -128,10 +128,10 @@ struct TodayView: View {
                 .font(BloomTypography.bodySmall)
                 .foregroundStyle(BloomColors.textSecondary)
 
-                if status.isIrregularCycle, let minC = status.minCycleLength, let maxC = status.maxCycleLength {
+                if status.isIrregularCycle {
                     Text(L10n.t(
-                        "Adaptive range: \(minC)–\(maxC) days",
-                        fr: "Cycle irrégulier · \(minC)–\(maxC) j",
+                        "Adaptive estimate",
+                        fr: "Estimation adaptée",
                         lang: lang
                     ))
                     .font(.system(size: 11.5, weight: .medium))
@@ -186,18 +186,14 @@ struct TodayView: View {
     private func fertileWindowCard(status: CycleStatusSnapshot) -> some View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("ESTIMATED FERTILE WINDOW", fr: "FENÊTRE FERTILE ESTIMÉE", lang: lang))
+                Text(L10n.t("ESTIMATED OVULATION", fr: "OVULATION ESTIMÉE", lang: lang))
                     .font(BloomTypography.overline)
                     .tracking(1.2)
                     .foregroundStyle(BloomColors.textSecondary)
 
-                Text(rangeSentence(status.fertileRange))
+                Text(L10n.formatDayMonth(status.estimatedOvulationDate, lang: lang))
                     .font(BloomTypography.bodyLarge)
                     .foregroundStyle(BloomColors.textPrimary)
-
-                Text(status.confidence.localizedTitle(lang: lang))
-                    .font(BloomTypography.micro)
-                    .foregroundStyle(BloomColors.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
@@ -215,13 +211,9 @@ struct TodayView: View {
                     .tracking(1.2)
                     .foregroundStyle(BloomColors.textSecondary)
 
-                Text(rangeSentence(status.nextPeriodRange))
+                Text(L10n.formatDayMonth(status.nextPeriodStartDate, lang: lang))
                     .font(BloomTypography.bodyLarge)
                     .foregroundStyle(BloomColors.textPrimary)
-
-                Text(status.confidence.localizedTitle(lang: lang))
-                    .font(BloomTypography.micro)
-                    .foregroundStyle(BloomColors.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
@@ -348,17 +340,6 @@ struct TodayView: View {
         .buttonStyle(.plain)
     }
 
-    private func rangeSentence(_ range: BloomDateRange) -> String {
-        if store.engine.calendar.isDate(range.start, inSameDayAs: range.end) {
-            return L10n.formatDayMonth(range.start, lang: lang)
-        }
-        let endText = L10n.formatDayMonth(range.end, lang: lang)
-        if store.engine.calendar.isDate(range.start, equalTo: range.end, toGranularity: .month) {
-            let startDay = L10n.formatDate(range.start, format: "d", lang: lang)
-            return "\(startDay)–\(endText)"
-        }
-        return "\(L10n.formatDayMonth(range.start, lang: lang)) – \(endText)"
-    }
 }
 
 struct PrivacyDetailsSheet: View {
@@ -395,6 +376,6 @@ struct PrivacyDetailsSheet: View {
         }
         .padding(.horizontal, BloomGeometry.horizontalPadding)
         .padding(.vertical, 20)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
     }
 }

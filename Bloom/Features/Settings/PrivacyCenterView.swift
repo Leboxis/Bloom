@@ -100,7 +100,7 @@ struct PrivacyCenterView: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 20)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .navigationTitle(L10n.t("Privacy", fr: "Confidentialité", lang: lang))
         .navigationBarTitleDisplayMode(.inline)
     }

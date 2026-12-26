@@ -151,7 +151,7 @@ struct DataOptionsView: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.bottom, 24)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .navigationBarBackButtonHidden(true)
         .safeAreaInset(edge: .top) {
             ZStack {
@@ -170,7 +170,7 @@ struct DataOptionsView: View {
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 10)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
         .safeAreaInset(edge: .bottom) {
             PrimaryCTAButton(
@@ -186,7 +186,7 @@ struct DataOptionsView: View {
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 12)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
         .sheet(isPresented: $showingPastPeriods) {
             PastPeriodsSheet()

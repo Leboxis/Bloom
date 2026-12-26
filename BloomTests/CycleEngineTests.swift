@@ -118,18 +118,76 @@ final class CycleEngineTests: XCTestCase {
         )
     }
 
-    func testDefaultPredictionRangesContainTheirEstimates() throws {
+    func testDefaultPredictionUsesSingleEstimatedDates() throws {
         let status = engine.status(
             for: try date(10),
             settings: settings(lastPeriodStart: try date(1)),
             records: [:]
         )
 
-        XCTAssertTrue(status.nextPeriodRange.contains(status.nextPeriodStartDate))
-        XCTAssertTrue(status.fertileRange.contains(status.currentFertileStart))
-        XCTAssertTrue(status.fertileRange.contains(status.currentFertileEnd))
-        XCTAssertTrue(status.ovulationRange.contains(status.estimatedOvulationDate))
-        XCTAssertEqual(status.confidence, .low)
+        XCTAssertEqual(engine.dayKey(for: status.nextPeriodStartDate), "2026-12-31")
+        XCTAssertEqual(engine.dayKey(for: status.nextPeriodEndDate), "2027-01-05")
+        XCTAssertEqual(engine.dayKey(for: status.estimatedOvulationDate), "2026-12-17")
+        XCTAssertEqual(engine.dayKey(for: status.currentFertileStart), "2026-12-12")
+        XCTAssertEqual(engine.dayKey(for: status.currentFertileEnd), "2026-12-18")
+    }
+
+    func testFirstCompletedCycleUsesPersonalHistoryImmediately() throws {
+        let firstPeriod = try date(1)
+        let secondPeriod = try date(31)
+        let referenceDate = try date(10, month: 1, year: 2027)
+        var settings = settings(lastPeriodStart: firstPeriod)
+        settings.cycleLength = 45
+        let records = periodRecords([firstPeriod, secondPeriod])
+
+        let model = engine.predictionModel(
+            referenceDate: referenceDate,
+            settings: settings,
+            records: records
+        )
+        let status = engine.status(
+            for: referenceDate,
+            settings: settings,
+            records: records
+        )
+
+        XCTAssertEqual(model.effectiveCycleLength, 30)
+        XCTAssertEqual(model.anchorStartDate, secondPeriod)
+        XCTAssertTrue(model.isUsingPersonalHistory)
+        XCTAssertEqual(status.nextPeriodStartDate, calendar.date(byAdding: .day, value: 30, to: secondPeriod))
+    }
+
+    func testNewCalendarPeriodMovesAnchorAndRefinesNextDate() throws {
+        let firstPeriod = try date(1)
+        let secondPeriod = try date(31)
+        let thirdPeriod = try date(30, month: 1, year: 2027)
+        let initialReference = try date(15, month: 1, year: 2027)
+        let updatedReference = try date(2, month: 2, year: 2027)
+        let settings = settings(lastPeriodStart: firstPeriod)
+        let initialRecords = periodRecords([firstPeriod, secondPeriod])
+        let updatedRecords = periodRecords([firstPeriod, secondPeriod, thirdPeriod])
+
+        let initialModel = engine.predictionModel(
+            referenceDate: initialReference,
+            settings: settings,
+            records: initialRecords
+        )
+        let updatedModel = engine.predictionModel(
+            referenceDate: updatedReference,
+            settings: settings,
+            records: updatedRecords
+        )
+        let updatedStatus = engine.status(
+            for: updatedReference,
+            settings: settings,
+            records: updatedRecords
+        )
+
+        XCTAssertEqual(initialModel.anchorStartDate, secondPeriod)
+        XCTAssertEqual(updatedModel.anchorStartDate, thirdPeriod)
+        XCTAssertEqual(updatedModel.completedCyclesCount, 2)
+        XCTAssertEqual(updatedModel.effectiveCycleLength, 30)
+        XCTAssertEqual(updatedStatus.nextPeriodStartDate, calendar.date(byAdding: .day, value: 30, to: thirdPeriod))
     }
 
     func testDisabledPredictionsAreUnavailable() throws {
@@ -141,7 +199,6 @@ final class CycleEngineTests: XCTestCase {
         )
 
         XCTAssertFalse(status.isPredictionAvailable)
-        XCTAssertEqual(status.confidence, .low)
     }
 
     func testPersonalLutealLengthUpdatesEstimatedOvulation() throws {
@@ -166,7 +223,7 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertEqual(engine.dayKey(for: status.estimatedOvulationDate), "2027-01-14")
     }
 
-    func testCurrentCycleLHEvidenceSetsOvulationRange() throws {
+    func testCurrentCycleLHEvidenceSetsEstimatedOvulation() throws {
         let periodStart = try date(1, month: 1, year: 2027)
         let ovulationDate = try date(5, month: 1, year: 2027)
         let referenceDate = try date(10, month: 1, year: 2027)
@@ -185,8 +242,7 @@ final class CycleEngineTests: XCTestCase {
 
         XCTAssertEqual(status.ovulationEvidence?.date, ovulationDate)
         XCTAssertEqual(status.ovulationEvidence?.method, .lhTest)
-        XCTAssertEqual(engine.dayKey(for: status.ovulationRange.start), "2027-01-03")
-        XCTAssertEqual(engine.dayKey(for: status.ovulationRange.end), "2027-01-07")
+        XCTAssertEqual(status.estimatedOvulationDate, ovulationDate)
         XCTAssertFalse(status.ovulationEvidence?.isClinicalConfirmation ?? true)
         XCTAssertEqual(
             engine.dayState(

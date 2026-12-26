@@ -25,8 +25,8 @@ struct AnalyticsView: View {
                 segmentedRangeControl
 
                 if snapshot.isPredictionAvailable {
-                    if snapshot.isIrregularCycle, let minC = snapshot.minCycleLength, let maxC = snapshot.maxCycleLength {
-                        irregularBanner(minCycle: minC, maxCycle: maxC)
+                    if snapshot.isIrregularCycle {
+                        irregularBanner
                     } else if !snapshot.hasEnoughCyclesForPredictions {
                         insufficientDataBanner
                     }
@@ -64,7 +64,7 @@ struct AnalyticsView: View {
             .padding(.top, 12)
             .padding(.bottom, 36)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .sheet(item: $showingHistorySheet) { type in
             CycleHistoryDetailSheet(type: type, snapshot: snapshot)
         }
@@ -146,8 +146,8 @@ struct AnalyticsView: View {
                     .padding(.top, 1)
 
                 Text(L10n.t(
-                    "Add 3 cycles to personalize estimates.",
-                    fr: "Ajoutez 3 cycles pour affiner les estimations.",
+                    "Add more periods to refine this date.",
+                    fr: "Ajoutez vos règles pour affiner cette date.",
                     lang: lang
                 ))
                 .font(BloomTypography.caption)
@@ -170,7 +170,7 @@ struct AnalyticsView: View {
         .bloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCardSecondary, showBorder: false)
     }
 
-    private func irregularBanner(minCycle: Int, maxCycle: Int) -> some View {
+    private var irregularBanner: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "waveform.path.ecg")
                 .font(.system(size: 16))
@@ -178,8 +178,8 @@ struct AnalyticsView: View {
                 .padding(.top, 1)
 
             Text(L10n.t(
-                "\(minCycle)–\(maxCycle) days · wider ranges",
-                fr: "\(minCycle)–\(maxCycle) j · fourchettes élargies",
+                "Variable cycle · adaptive estimate",
+                fr: "Cycle variable · estimation adaptée",
                 lang: lang
             ))
             .font(BloomTypography.caption)
@@ -207,7 +207,6 @@ struct AnalyticsView: View {
                 bleedDays: snapshot.averagePeriodDuration,
                 follicularDays: snapshot.follicularDuration,
                 lutealDays: snapshot.lutealDuration,
-                lutealRange: snapshot.lutealRange,
                 lang: lang
             )
             .padding(24)
@@ -268,14 +267,9 @@ struct AnalyticsView: View {
                     .font(BloomTypography.bodyMedium)
                     .foregroundStyle(BloomColors.textPrimary)
                 Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(formattedRange(start: snapshot.nextPeriodRange.start, end: snapshot.nextPeriodRange.end))
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(BloomColors.accentBleed)
-                    Text(snapshot.confidence.localizedTitle(lang: lang))
-                        .font(BloomTypography.micro)
-                        .foregroundStyle(BloomColors.textSecondary)
-                }
+                Text(formattedDate(snapshot.nextPeriodStart))
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(BloomColors.accentBleed)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -287,7 +281,7 @@ struct AnalyticsView: View {
                     .font(BloomTypography.bodyMedium)
                     .foregroundStyle(BloomColors.textPrimary)
                 Spacer()
-                Text(formattedRange(start: snapshot.ovulationRange.start, end: snapshot.ovulationRange.end))
+                Text(formattedDate(snapshot.estimatedOvulationDate))
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(BloomColors.accentInfo)
             }
@@ -297,18 +291,13 @@ struct AnalyticsView: View {
             Divider().overlay(BloomColors.borderSubtle).padding(.leading, 16)
 
             HStack {
-                Text(L10n.t("Next Fertile Window", fr: "Fenêtre de fertilité", lang: lang))
+                Text(L10n.t("Estimated Fertility Start", fr: "Début de fertilité estimé", lang: lang))
                     .font(BloomTypography.bodyMedium)
                     .foregroundStyle(BloomColors.textPrimary)
                 Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(formattedRange(start: snapshot.fertileRange.start, end: snapshot.fertileRange.end))
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(BloomColors.accentFertile)
-                    Text(snapshot.confidence.localizedTitle(lang: lang))
-                        .font(BloomTypography.micro)
-                        .foregroundStyle(BloomColors.textSecondary)
-                }
+                Text(formattedDate(snapshot.nextFertileStart))
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(BloomColors.accentFertile)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -437,16 +426,8 @@ struct AnalyticsView: View {
         .padding(.vertical, 14)
     }
 
-    private func formattedRange(start: Date, end: Date) -> String {
-        let dayText = L10n.formatDate(start, format: "d", lang: lang)
-        let endText = L10n.formatDate(end, format: "d MMM", lang: lang)
-        let sameMonth = store.engine.calendar.isDate(start, equalTo: end, toGranularity: .month)
-        if sameMonth {
-            return "\(dayText)–\(endText)"
-        } else {
-            let startText = L10n.formatDate(start, format: "d MMM", lang: lang)
-            return "\(startText)–\(endText)"
-        }
+    private func formattedDate(_ date: Date) -> String {
+        L10n.formatDayMonth(date, lang: lang)
     }
 }
 
@@ -515,6 +496,6 @@ struct CycleHistoryDetailSheet: View {
         }
         .padding(.horizontal, BloomGeometry.horizontalPadding)
         .padding(.bottom, 16)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
     }
 }

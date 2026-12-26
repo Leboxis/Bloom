@@ -60,7 +60,7 @@ struct LogNoteSheet: View {
             .padding(.bottom, 12)
         }
         .padding(.horizontal, BloomGeometry.horizontalPadding)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .onAppear {
             isFocused = true
         }

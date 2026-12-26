@@ -160,6 +160,10 @@ final class CycleStore {
         guard var current = records[key] else { return }
         current.period = nil
         records[key] = current.hasAnyLog ? current : nil
+        if engine.startOfDay(date) == engine.startOfDay(settings.lastPeriodStartDate),
+           let latestPeriodStart = engine.extractPeriodClusters(from: records, referenceDate: today).last?.start {
+            settings.lastPeriodStartDate = latestPeriodStart
+        }
         save()
     }
 

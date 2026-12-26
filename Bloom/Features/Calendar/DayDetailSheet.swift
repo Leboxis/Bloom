@@ -124,7 +124,7 @@ struct DayDetailSheet: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.bottom, 24)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .sheet(item: $activeLogSheet) { action in
             switch action {
             case .period: LogPeriodSheet(targetDate: date)
@@ -288,6 +288,6 @@ struct PastPeriodsSheet: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.bottom, 32)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
     }
 }

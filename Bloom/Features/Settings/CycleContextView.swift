@@ -56,7 +56,7 @@ struct CycleContextView: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 20)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .navigationTitle(L10n.t("Context & goals", fr: "Contexte & objectifs", lang: lang))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: store.preferences) {

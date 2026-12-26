@@ -342,7 +342,7 @@ struct SettingsView: View {
                 .padding(.horizontal, BloomGeometry.horizontalPadding)
                 .padding(.bottom, 32)
             }
-            .background(BloomColors.bgCanvas.ignoresSafeArea())
+            .bloomCanvasBackground()
             .safeAreaInset(edge: .top) {
                 ZStack {
                     HStack {
@@ -360,7 +360,7 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, BloomGeometry.horizontalPadding)
                 .padding(.vertical, 10)
-                .background(BloomColors.bgCanvas)
+                .background(.ultraThinMaterial)
             }
             .confirmationDialog(
                 L10n.t("Reset all logged cycle data?", fr: "Réinitialiser toutes les données enregistrées ?", lang: lang),

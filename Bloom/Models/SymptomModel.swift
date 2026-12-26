@@ -19,24 +19,9 @@ enum SymptomCategory: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var systemImage: String {
-        switch self {
-        case .flow: return "drop.fill"
-        case .pain: return "bolt.heart.fill"
-        case .mood: return "face.smiling"
-        case .energy: return "battery.75percent"
-        case .sleep: return "moon.zzz.fill"
-        case .discharge: return "humidity.fill"
-        case .digestion: return "stomach"
-        case .skinHair: return "sparkles"
-        case .appetite: return "fork.knife"
-        case .libido: return "flame.fill"
-        case .sexualActivity: return "heart.fill"
-        case .alcoholStimulants: return "wineglass.fill"
-        case .exercise: return "figure.walk"
-        case .bodyRetention: return "figure.stand"
-        case .dailyFactors: return "calendar.badge.clock"
-        }
+    var illustrationName: String {
+        let capitalized = rawValue.prefix(1).uppercased() + String(rawValue.dropFirst())
+        return "bloomSymptom\(capitalized)"
     }
 
     var accentColor: Color {

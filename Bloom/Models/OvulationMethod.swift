@@ -9,14 +9,6 @@ enum OvulationMethod: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var uncertaintyDays: Int {
-        switch self {
-        case .lhTest, .basalTemperature, .wristTemperature: 2
-        case .cervicalMucus: 3
-        case .clinical: 0
-        }
-    }
-
     var isClinicalConfirmation: Bool {
         self == .clinical
     }

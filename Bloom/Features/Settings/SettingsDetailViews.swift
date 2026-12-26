@@ -49,7 +49,7 @@ struct AppMessagesSheet: View {
         }
         .padding(.horizontal, BloomGeometry.horizontalPadding)
         .padding(.bottom, 16)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
     }
 }
 
@@ -107,7 +107,7 @@ struct CalendarStylePickerView: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.bottom, 24)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .navigationBarBackButtonHidden(true)
         .safeAreaInset(edge: .top) {
             ZStack {
@@ -126,7 +126,7 @@ struct CalendarStylePickerView: View {
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 10)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
     }
 }
@@ -197,7 +197,7 @@ struct ExportBackupSheet: View {
             .padding(.bottom, 12)
         }
         .padding(.horizontal, BloomGeometry.horizontalPadding)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
     }
 }
 
@@ -268,7 +268,7 @@ struct DoctorsReportSheet: View {
             .padding(.bottom, 12)
         }
         .padding(.horizontal, BloomGeometry.horizontalPadding)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
     }
 }
 
@@ -304,7 +304,7 @@ struct AboutBloomView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .navigationBarBackButtonHidden(true)
         .safeAreaInset(edge: .top) {
             ZStack {
@@ -323,7 +323,7 @@ struct AboutBloomView: View {
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 10)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
     }
 }

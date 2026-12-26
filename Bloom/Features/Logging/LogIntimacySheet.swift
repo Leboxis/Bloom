@@ -78,7 +78,7 @@ struct LogIntimacySheet: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.bottom, 24)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .safeAreaInset(edge: .bottom) {
             PrimaryCTAButton(
                 title: L10n.t("Save", fr: "Enregistrer", lang: lang),
@@ -95,7 +95,7 @@ struct LogIntimacySheet: View {
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 12)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
         .onAppear {
             if let existing = store.record(for: targetDate).intimacy {

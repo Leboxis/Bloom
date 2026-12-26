@@ -20,8 +20,8 @@ enum EvidenceTopic: CaseIterable, Identifiable, Sendable {
             return InfoContent(
                 title: L10n.t("About this estimate", fr: "À propos de cette estimation", lang: lang),
                 summary: L10n.t(
-                    "Cycles and ovulation can vary by a week or more. Bloom therefore shows a range, not a certain date.",
-                    fr: "Le cycle et l’ovulation peuvent varier d’une semaine ou plus. Bloom affiche donc une fourchette, pas une date certaine.",
+                    "Bloom refines one estimated date as you log periods. Natural cycle variation means the estimate can still change.",
+                    fr: "Bloom affine une date estimée à mesure que vous enregistrez vos règles. La variation naturelle du cycle peut encore la modifier.",
                     lang: lang
                 ),
                 sourceTitle: "Human Reproduction · 2026",

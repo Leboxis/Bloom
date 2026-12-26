@@ -40,7 +40,7 @@ struct EvidenceCenterView: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 20)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .navigationTitle(L10n.t("Sources & limits", fr: "Sources & limites", lang: lang))
         .navigationBarTitleDisplayMode(.inline)
     }

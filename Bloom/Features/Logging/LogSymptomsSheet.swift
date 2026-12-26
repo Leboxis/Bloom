@@ -3,6 +3,7 @@
 struct LogSymptomsSheet: View {
     @Environment(CycleStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
 
     let targetDate: Date
 
@@ -146,11 +147,9 @@ struct LogSymptomsSheet: View {
                     if !items.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 8) {
-                                Image(systemName: category.systemImage)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(category.accentColor)
-                                    .frame(width: 24, height: 24)
-                                    .background(category.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                illustration(for: category, size: 26)
+                                    .padding(4)
+                                    .background(category.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
                                 Text(category.title(lang: lang))
                                     .font(.system(size: 15, weight: .semibold))
@@ -169,26 +168,32 @@ struct LogSymptomsSheet: View {
                                         }
                                         HapticManager.selection(enabled: store.settings.hapticsEnabled)
                                     } label: {
-                                        Text(symptom.localizedTitle(lang: lang))
-                                            .font(.system(size: 13.5, weight: isSelected ? .semibold : .regular))
-                                            .foregroundStyle(isSelected ? category.accentColor : BloomColors.textPrimary)
-                                            .multilineTextAlignment(.center)
-                                            .lineLimit(2)
-                                            .minimumScaleFactor(0.85)
-                                            .padding(.horizontal, 10)
-                                            .frame(maxWidth: .infinity)
-                                            .frame(height: 44)
-                                            .background(
-                                                isSelected ? category.accentColor.opacity(0.14) : BloomColors.bgCard,
-                                                in: RoundedRectangle(cornerRadius: BloomGeometry.chipRadius, style: .continuous)
-                                            )
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: BloomGeometry.chipRadius, style: .continuous)
-                                                    .stroke(
-                                                        isSelected ? category.accentColor : BloomColors.borderSubtle,
-                                                        lineWidth: isSelected ? 1.4 : 1
-                                                    )
-                                            )
+                                        HStack(spacing: 8) {
+                                            illustration(for: category, size: 28)
+
+                                            Text(symptom.localizedTitle(lang: lang))
+                                                .font(.system(size: 13.5, weight: isSelected ? .semibold : .regular))
+                                                .foregroundStyle(isSelected ? category.accentColor : BloomColors.textPrimary)
+                                                .multilineTextAlignment(.leading)
+                                                .lineLimit(2)
+                                                .minimumScaleFactor(0.85)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                        }
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 8)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(minHeight: 56)
+                                        .background(
+                                            isSelected ? category.accentColor.opacity(0.14) : BloomColors.bgCard,
+                                            in: RoundedRectangle(cornerRadius: BloomGeometry.chipRadius, style: .continuous)
+                                        )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: BloomGeometry.chipRadius, style: .continuous)
+                                                .stroke(
+                                                    isSelected ? category.accentColor : BloomColors.borderSubtle,
+                                                    lineWidth: isSelected ? 1.4 : 1
+                                                )
+                                        )
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityAddTraits(isSelected ? [.isSelected] : [])
@@ -214,7 +219,7 @@ struct LogSymptomsSheet: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.bottom, 24)
         }
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .safeAreaInset(edge: .bottom) {
             PrimaryCTAButton(
                 title: L10n.t("Save", fr: "Enregistrer", lang: lang),
@@ -226,7 +231,7 @@ struct LogSymptomsSheet: View {
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 12)
-            .background(BloomColors.bgCanvas)
+            .background(.ultraThinMaterial)
         }
         .onAppear {
             if let existing = store.record(for: targetDate).symptoms {
@@ -234,6 +239,15 @@ struct LogSymptomsSheet: View {
                 notes = existing.notes
             }
         }
+    }
+
+    private func illustration(for category: SymptomCategory, size: CGFloat) -> some View {
+        Image(category.illustrationName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .brightness(colorScheme == .dark ? 0.18 : 0)
+            .accessibilityHidden(true)
     }
 
     private func categoryFilterPill(

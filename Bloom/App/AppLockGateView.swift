@@ -49,7 +49,7 @@ struct AppLockGateView: View {
             .padding(.bottom, 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BloomColors.bgCanvas.ignoresSafeArea())
+        .bloomCanvasBackground()
         .task {
             await store.authenticateWithBiometrics()
         }

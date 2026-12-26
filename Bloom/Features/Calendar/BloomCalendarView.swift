@@ -47,7 +47,7 @@ struct BloomCalendarView: View {
                 .padding(.top, 114) // Space for floating legend pill
                 .padding(.bottom, 40)
             }
-            .background(BloomColors.bgCanvas.ignoresSafeArea())
+            .bloomCanvasBackground()
             .overlay(alignment: .top) {
                 CalendarLegendView(lang: lang, theme: .bloom)
                     .padding(.horizontal, BloomGeometry.horizontalPadding)
@@ -91,9 +91,9 @@ struct BloomCalendarView: View {
                 Text(
                     status.isIrregularCycle
                         ? L10n.t("Irregular cycles detected · Adaptive predictions", fr: "Cycles irréguliers détectés · Prévisions adaptatives", lang: lang)
-                        : (status.completedCyclesCount >= 3
+                        : (status.completedCyclesCount >= 1
                             ? L10n.t("Personalized predictions (\(status.completedCyclesCount) cycles)", fr: "Prévisions personnalisées (\(status.completedCyclesCount) cycles)", lang: lang)
-                            : L10n.t("Add 3+ past cycles (up to 12 months)", fr: "Ajoutez vos 3+ derniers cycles (jusqu’à 12 mois)", lang: lang))
+                            : L10n.t("Add your periods to refine", fr: "Ajoutez vos règles pour affiner", lang: lang))
                 )
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(BloomColors.textPrimary)
@@ -101,10 +101,10 @@ struct BloomCalendarView: View {
                 Spacer()
             }
 
-            if status.isIrregularCycle, let minC = status.minCycleLength, let maxC = status.maxCycleLength {
+            if status.isIrregularCycle {
                 Text(L10n.t(
-                    "\(minC)–\(maxC) days · wider ranges",
-                    fr: "\(minC)–\(maxC) j · fourchettes élargies",
+                    "Variable cycle · adaptive estimate",
+                    fr: "Cycle variable · estimation adaptée",
                     lang: lang
                 ))
                 .font(BloomTypography.micro)
@@ -112,8 +112,8 @@ struct BloomCalendarView: View {
                 .lineSpacing(2)
             } else if status.completedCyclesCount < 3 {
                 Text(L10n.t(
-                    "3 cycles improve estimates.",
-                    fr: "3 cycles affinent les estimations.",
+                    "Each new period refines this date.",
+                    fr: "Chaque nouvelle règle affine cette date.",
                     lang: lang
                 ))
                 .font(BloomTypography.micro)

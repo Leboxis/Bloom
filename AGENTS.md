@@ -5,7 +5,7 @@
 - **Nom de l’application :** `Bloom`
 - **Bundle Identifier :** `app.bloom.ios`
 - **Dépôt GitHub :** `https://github.com/Leboxis/Bloom`
-- **Plateforme :** iOS 18.0+ (avec support Liquid Glass iOS 26 via `#available(iOS 26.0, *)`), Swift 6, **100 % code SwiftUI/Swift, zéro asset image**.
+- **Plateforme :** iOS 18.0+ (avec support Liquid Glass iOS 26 via `#available(iOS 26.0, *)`), Swift 6, **100 % code SwiftUI/Swift**, avec 15 illustrations IA locales validées dans `Assets.xcassets/Symptoms`.
 - **Confidentialité :** 100 % local sur l’appareil (persistance JSON protégée par `.completeFileProtection`, verrouillage Face ID via `LocalAuthentication`, aucun appel réseau ni SDK tiers).
 
 ## 2. Architecture & conventions de code
@@ -16,7 +16,7 @@
 - `Bloom/Models/` & `Bloom/Store/` : modèles `Codable`/`Sendable`, moteur de calcul de cycle (`CycleEngine.swift`) et store `@Observable` (`CycleStore.swift`).
 - `Bloom/Features/` : `Today`, `Logging`, `Calendar` (double style commutable dans Settings : **Bloom Native** + **Editorial Classic FR**), `Analytics`, `Settings`.
 - **Règles SwiftUI :**
-  - Ne jamais ajouter d’images PNG/JPG/SVG ni de dépendances tierces sans validation explicite.
+  - Ne jamais ajouter d’images PNG/JPG/SVG ni de dépendances tierces sans validation explicite. Les 15 illustrations IA de `Assets.xcassets/Symptoms` sont validées ; toute nouvelle illustration demande une validation séparée.
   - Utiliser `foregroundStyle()` (jamais `foregroundColor()`), `@Observable` (jamais `ObservableObject`), et conserver la phase menstruelle nommée `"Bleed"` (`CyclePhase.bleed`, `accentBleed`) distincte du nom de l’application (`Bloom`).
 
 ## 3. Source AltStore & CI/CD automatique sur `main`

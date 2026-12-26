@@ -79,7 +79,7 @@ struct CalendarLegendView: View {
         } else {
             content
                 .background(
-                    BloomColors.ReferenceCalendar.background,
+                    Color.white.opacity(0.72),
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
                 .overlay(
