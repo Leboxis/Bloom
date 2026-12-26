@@ -11,13 +11,17 @@ enum FlowIntensity: String, CaseIterable, Codable, Identifiable, Sendable {
     var id: String { rawValue }
 
     var title: String {
+        localizedTitle(lang: .en)
+    }
+
+    func localizedTitle(lang: AppLanguage) -> String {
         switch self {
-        case .ratherNotSay: return "Rather not say"
-        case .light: return "Light"
-        case .medium: return "Medium"
-        case .mediumPlus: return "Medium Plus"
-        case .heavy: return "Heavy"
-        case .extraHeavy: return "Extra Heavy"
+        case .ratherNotSay: return L10n.t("Rather not say", fr: "Je préfère ne pas dire", lang: lang)
+        case .light: return L10n.t("Light", fr: "Léger", lang: lang)
+        case .medium: return L10n.t("Medium", fr: "Moyen", lang: lang)
+        case .mediumPlus: return L10n.t("Medium Plus", fr: "Moyen +", lang: lang)
+        case .heavy: return L10n.t("Heavy", fr: "Abondant", lang: lang)
+        case .extraHeavy: return L10n.t("Extra Heavy", fr: "Très abondant", lang: lang)
         }
     }
 

@@ -4,25 +4,31 @@ struct AppLockGateView: View {
     @Environment(CycleStore.self) private var store
 
     var body: some View {
+        let lang = store.language
+
         VStack(spacing: 20) {
             Spacer()
 
-            BloomLogoBadge(size: 56)
+            BloomLogoBadge(size: 64)
 
             Image(systemName: "faceid")
                 .font(.system(size: 48, weight: .light))
                 .foregroundStyle(BloomColors.accentInfo)
                 .padding(.top, 8)
 
-            Text("Bloom is Locked")
+            Text(L10n.t("Bloom is Locked", fr: "Bloom est verrouillé", lang: lang))
                 .font(BloomTypography.modalHeader)
                 .foregroundStyle(BloomColors.textPrimary)
 
-            Text("Authenticate with Face ID to access your private cycle records.")
-                .font(BloomTypography.bodySmall)
-                .foregroundStyle(BloomColors.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 270)
+            Text(L10n.t(
+                "Authenticate with Face ID to access your private cycle records.",
+                fr: "Authentifiez-vous avec Face ID pour accéder à vos données privées de cycle.",
+                lang: lang
+            ))
+            .font(BloomTypography.bodySmall)
+            .foregroundStyle(BloomColors.textSecondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 270)
 
             if let error = store.lastAuthError {
                 Text(error)
@@ -34,7 +40,7 @@ struct AppLockGateView: View {
 
             Spacer()
 
-            PrimaryCTAButton(title: "Unlock with Face ID") {
+            PrimaryCTAButton(title: L10n.t("Unlock with Face ID", fr: "Déverrouiller avec Face ID", lang: lang)) {
                 Task {
                     await store.authenticateWithBiometrics()
                 }

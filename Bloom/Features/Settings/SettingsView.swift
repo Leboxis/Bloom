@@ -18,6 +18,8 @@ struct SettingsView: View {
         var id: Int { hashValue }
     }
 
+    private var lang: AppLanguage { store.language }
+
     private func matches(_ keywords: String...) -> Bool {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return true }
@@ -37,16 +39,18 @@ struct SettingsView: View {
                     }
 
                     // Account & Security
-                    if matches("App Security", "Face ID", "Account", "Security", "Lock") {
-                        settingsSection("Account & Security") {
+                    if matches("App Security", "Face ID", "Sécurité", "Compte", "Verrouillage") {
+                        settingsSection(L10n.t("Account & Security", fr: "Compte & Sécurité", lang: lang)) {
                             NavigationLink {
                                 AppLockView()
                             } label: {
                                 settingsNavRow(
                                     icon: "faceid",
                                     color: BloomColors.accentInfo,
-                                    title: "App Security",
-                                    subtitle: store.settings.faceIDEnabled ? "Secured with Face ID" : "Off"
+                                    title: L10n.t("App Security", fr: "Sécurité de l’app", lang: lang),
+                                    subtitle: store.settings.faceIDEnabled
+                                        ? L10n.t("Secured with Face ID", fr: "Protégé par Face ID", lang: lang)
+                                        : L10n.t("Off", fr: "Désactivé", lang: lang)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -54,40 +58,88 @@ struct SettingsView: View {
                     }
 
                     // My Data
-                    if matches("Manage Profiles", "Import from Apple Health", "Import from Bloom Backup", "Export My Data", "My Data") {
-                        settingsSection("My Data") {
-                            settingsActionRow(icon: "person.2.fill", color: BloomColors.accentFertile, title: "Manage Profiles", trailingText: store.settings.activeProfileName) {
-                                presentInfo("Manage Profiles", "Active local profile: \(store.settings.activeProfileName). All profiles remain encrypted on this device.")
+                    if matches("Manage Profiles", "Apple Health", "Backup", "Export", "Données", "Profils", "Santé", "Exporter") {
+                        settingsSection(L10n.t("My Data", fr: "Mes données", lang: lang)) {
+                            settingsActionRow(
+                                icon: "person.2.fill",
+                                color: BloomColors.accentFertile,
+                                title: L10n.t("Manage Profiles", fr: "Gérer les profils", lang: lang),
+                                trailingText: store.settings.activeProfileName
+                            ) {
+                                presentInfo(
+                                    L10n.t("Manage Profiles", fr: "Gérer les profils", lang: lang),
+                                    L10n.t(
+                                        "Active local profile: \(store.settings.activeProfileName). All profiles remain encrypted on this device.",
+                                        fr: "Profil local actif : \(store.settings.activeProfileName). Toutes les données restent chiffrées sur cet appareil.",
+                                        lang: lang
+                                    )
+                                )
                             }
                             divider
-                            settingsActionRow(icon: "apple.logo", color: BloomColors.accentFertile, title: "Import from Apple Health") {
-                                presentInfo("Apple Health", "Grant HealthKit menstrual cycle read access in iOS Settings to import past cycle entries.")
+                            settingsActionRow(
+                                icon: "apple.logo",
+                                color: BloomColors.accentFertile,
+                                title: L10n.t("Import from Apple Health", fr: "Importer depuis Apple Santé", lang: lang)
+                            ) {
+                                presentInfo(
+                                    L10n.t("Apple Health", fr: "Apple Santé", lang: lang),
+                                    L10n.t(
+                                        "Grant HealthKit menstrual cycle read access in iOS Settings to import past cycle entries.",
+                                        fr: "Autorisez la lecture du cycle menstruel dans Réglages iOS → Santé pour importer votre historique.",
+                                        lang: lang
+                                    )
+                                )
                             }
                             divider
-                            settingsActionRow(icon: "doc.text.fill", color: BloomColors.accentFertile, title: "Import from Bloom Backup") {
-                                presentInfo("Import Backup", "Paste or select a Bloom JSON backup file exported from this device.")
+                            settingsActionRow(
+                                icon: "doc.text.fill",
+                                color: BloomColors.accentFertile,
+                                title: L10n.t("Import from Bloom Backup", fr: "Importer une sauvegarde Bloom", lang: lang)
+                            ) {
+                                presentInfo(
+                                    L10n.t("Import Backup", fr: "Importer une sauvegarde", lang: lang),
+                                    L10n.t(
+                                        "Select a Bloom JSON backup file previously exported from this device.",
+                                        fr: "Sélectionnez un fichier de sauvegarde JSON Bloom exporté depuis cet appareil.",
+                                        lang: lang
+                                    )
+                                )
                             }
                             divider
-                            settingsActionRow(icon: "square.and.arrow.up", color: BloomColors.accentFertile, title: "Export My Data") {
+                            settingsActionRow(
+                                icon: "square.and.arrow.up",
+                                color: BloomColors.accentFertile,
+                                title: L10n.t("Export My Data", fr: "Exporter mes données", lang: lang)
+                            ) {
                                 activeModal = .exportBackup
                             }
                         }
                     }
 
                     // Health Profile
-                    if matches("Download Doctors Report", "Health Profile", "Doctor") {
-                        settingsSection("Health Profile") {
-                            settingsActionRow(icon: "doc.text", color: BloomColors.accentBleed, title: "Download Doctors Report") {
+                    if matches("Download Doctors Report", "Health Profile", "Médecin", "Rapport", "Santé") {
+                        settingsSection(L10n.t("Health Profile", fr: "Profil santé", lang: lang)) {
+                            settingsActionRow(
+                                icon: "doc.text",
+                                color: BloomColors.accentBleed,
+                                title: L10n.t("Download Doctors Report", fr: "Télécharger le rapport médical", lang: lang)
+                            ) {
                                 activeModal = .doctorsReport
                             }
                         }
                     }
 
                     // App Preferences
-                    if matches("Language", "Calendar Style", "Light Mode", "Dark Mode", "Haptic Feedback", "Manage Data Options", "App Messages", "Preferences") {
-                        settingsSection("App Preferences") {
-                            settingsActionRow(icon: "globe", color: BloomColors.accentPrefs, title: "Language", trailingText: store.settings.languageName) {
-                                store.settings.languageName = store.settings.languageName == "English" ? "FranÃ§ais" : "English"
+                    if matches("Language", "Langue", "Calendar Style", "Calendrier", "Light Mode", "Dark Mode", "Sombre", "Clair", "Haptic", "Vibration", "Data Options", "Messages", "Préférences") {
+                        settingsSection(L10n.t("App Preferences", fr: "Préférences", lang: lang)) {
+                            settingsActionRow(
+                                icon: "globe",
+                                color: BloomColors.accentPrefs,
+                                title: L10n.t("Language", fr: "Langue", lang: lang),
+                                trailingText: store.settings.languageName
+                            ) {
+                                store.settings.languageName = (store.language == .fr) ? AppLanguage.en.rawValue : AppLanguage.fr.rawValue
+                                HapticManager.selection(enabled: store.settings.hapticsEnabled)
                                 store.save()
                             }
                             divider
@@ -97,8 +149,8 @@ struct SettingsView: View {
                                 settingsNavRow(
                                     icon: "calendar",
                                     color: BloomColors.accentPrefs,
-                                    title: "Calendar Style",
-                                    trailingText: store.settings.calendarStyle.title
+                                    title: L10n.t("Calendar Style", fr: "Style du calendrier", lang: lang),
+                                    trailingText: store.settings.calendarStyle.localizedTitle(lang: lang)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -106,7 +158,9 @@ struct SettingsView: View {
                             settingsToggleRow(
                                 icon: store.settings.isDarkMode ? "moon.fill" : "sun.max.fill",
                                 color: BloomColors.accentPrefs,
-                                title: store.settings.isDarkMode ? "Dark Mode" : "Light Mode",
+                                title: store.settings.isDarkMode
+                                    ? L10n.t("Dark Mode", fr: "Mode sombre", lang: lang)
+                                    : L10n.t("Light Mode", fr: "Mode clair", lang: lang),
                                 isOn: $bindableStore.settings.isDarkMode
                             )
                             .onChange(of: store.settings.isDarkMode) {
@@ -116,7 +170,7 @@ struct SettingsView: View {
                             settingsToggleRow(
                                 icon: "iphone.radiowaves.left.and.right",
                                 color: BloomColors.accentPrefs,
-                                title: "Haptic Feedback",
+                                title: L10n.t("Haptic Feedback", fr: "Retours haptiques", lang: lang),
                                 isOn: $bindableStore.settings.hapticsEnabled
                             )
                             .onChange(of: store.settings.hapticsEnabled) {
@@ -129,39 +183,65 @@ struct SettingsView: View {
                                 settingsNavRow(
                                     icon: "slider.horizontal.3",
                                     color: BloomColors.accentPrefs,
-                                    title: "Manage Data Options"
+                                    title: L10n.t("Manage Data Options", fr: "Options de cycle", lang: lang)
                                 )
                             }
                             .buttonStyle(.plain)
                             divider
-                            settingsActionRow(icon: "envelope.fill", color: BloomColors.accentPrefs, title: "App Messages") {
+                            settingsActionRow(
+                                icon: "envelope.fill",
+                                color: BloomColors.accentPrefs,
+                                title: L10n.t("App Messages", fr: "Messages", lang: lang)
+                            ) {
                                 activeModal = .messages
                             }
                         }
                     }
 
                     // Support
-                    if matches("Help", "Contact Us", "Support") {
-                        settingsSection("Support") {
-                            settingsActionRow(icon: "questionmark.circle", color: BloomColors.accentFertile, title: "Help") {
-                                presentInfo("Help", "Tap any day in the Calendar tab to view or edit period, intimacy, symptom, and note logs.")
+                    if matches("Help", "Contact Us", "Support", "Aide", "Contacter") {
+                        settingsSection(L10n.t("Support", fr: "Assistance", lang: lang)) {
+                            settingsActionRow(
+                                icon: "questionmark.circle",
+                                color: BloomColors.accentFertile,
+                                title: L10n.t("Help", fr: "Aide", lang: lang)
+                            ) {
+                                presentInfo(
+                                    L10n.t("Help", fr: "Aide", lang: lang),
+                                    L10n.t(
+                                        "Tap any day in the Calendar tab to view or edit period, intimacy, symptom, and note logs.",
+                                        fr: "Touchez n’importe quel jour du calendrier pour consulter ou enregistrer règles, symptômes, intimité et notes.",
+                                        lang: lang
+                                    )
+                                )
                             }
                             divider
-                            settingsActionRow(icon: "bubble.left.fill", color: BloomColors.accentFertile, title: "Contact Us") {
-                                presentInfo("Contact Us", "Reach our independent team anytime at support@Bloom.app.")
+                            settingsActionRow(
+                                icon: "bubble.left.fill",
+                                color: BloomColors.accentFertile,
+                                title: L10n.t("Contact Us", fr: "Nous contacter", lang: lang)
+                            ) {
+                                presentInfo(
+                                    L10n.t("Contact Us", fr: "Nous contacter", lang: lang),
+                                    L10n.t(
+                                        "Reach our independent team anytime at support@bloom.app.",
+                                        fr: "Contactez notre équipe indépendante à tout moment : support@bloom.app.",
+                                        lang: lang
+                                    )
+                                )
                             }
                         }
                     }
 
                     // About
-                    if matches("About Bloom", "About") {
-                        settingsSection("About") {
+                    if matches("About Bloom", "About", "À propos") {
+                        settingsSection(L10n.t("About", fr: "À propos", lang: lang)) {
                             NavigationLink {
                                 AboutBloomView()
                             } label: {
                                 HStack(spacing: 12) {
                                     BloomLogoBadge()
-                                    Text("About Bloom")
+                                    Text(L10n.t("About Bloom", fr: "À propos de Bloom", lang: lang))
                                         .font(BloomTypography.bodyMedium)
                                         .foregroundStyle(BloomColors.textPrimary)
                                     Spacer()
@@ -175,30 +255,69 @@ struct SettingsView: View {
                     }
 
                     // Legal
-                    if matches("Privacy Policy", "Terms of Service", "End User License Agreement", "Legal") {
-                        settingsSection("Legal") {
-                            settingsActionRow(icon: "hand.raised.fill", color: BloomColors.neutralBadge, title: "Privacy Policy") {
-                                presentInfo("Privacy Policy", "Bloom collects zero personal data. Everything stays encrypted locally on your device.")
+                    if matches("Privacy Policy", "Terms", "EULA", "Legal", "Confidentialité", "Conditions", "Légal") {
+                        settingsSection(L10n.t("Legal", fr: "Mentions légales", lang: lang)) {
+                            settingsActionRow(
+                                icon: "hand.raised.fill",
+                                color: BloomColors.neutralBadge,
+                                title: L10n.t("Privacy Policy", fr: "Politique de confidentialité", lang: lang)
+                            ) {
+                                presentInfo(
+                                    L10n.t("Privacy Policy", fr: "Politique de confidentialité", lang: lang),
+                                    L10n.t(
+                                        "Bloom collects zero personal data. Everything stays encrypted locally on your device.",
+                                        fr: "Bloom ne collecte aucune donnée personnelle. Tout reste chiffré localement sur votre appareil.",
+                                        lang: lang
+                                    )
+                                )
                             }
                             divider
-                            settingsActionRow(icon: "doc.plaintext", color: BloomColors.neutralBadge, title: "Terms of Service") {
-                                presentInfo("Terms of Service", "Bloom is provided for personal cycle awareness and is not a medical or contraceptive tool.")
+                            settingsActionRow(
+                                icon: "doc.plaintext",
+                                color: BloomColors.neutralBadge,
+                                title: L10n.t("Terms of Service", fr: "Conditions d’utilisation", lang: lang)
+                            ) {
+                                presentInfo(
+                                    L10n.t("Terms of Service", fr: "Conditions d’utilisation", lang: lang),
+                                    L10n.t(
+                                        "Bloom is provided for personal cycle awareness and is not a medical or contraceptive tool.",
+                                        fr: "Bloom est un outil de suivi personnel et ne remplace ni un avis médical ni une contraception.",
+                                        lang: lang
+                                    )
+                                )
                             }
                             divider
-                            settingsActionRow(icon: "checkmark.seal", color: BloomColors.neutralBadge, title: "End User License Agreement") {
-                                presentInfo("EULA", "Standard Apple Licensed Application End User License Agreement applies.")
+                            settingsActionRow(
+                                icon: "checkmark.seal",
+                                color: BloomColors.neutralBadge,
+                                title: L10n.t("End User License Agreement", fr: "Contrat de licence (CLUF)", lang: lang)
+                            ) {
+                                presentInfo(
+                                    "CLUF / EULA",
+                                    L10n.t(
+                                        "Standard Apple Licensed Application End User License Agreement applies.",
+                                        fr: "Le contrat de licence standard d’Apple s’applique.",
+                                        lang: lang
+                                    )
+                                )
                             }
                         }
                     }
 
                     // Danger Zone
-                    if matches("Reset All Data", "Delete Account", "Danger") {
-                        settingsSection("Danger Zone") {
-                            settingsDangerRow(icon: "arrow.counterclockwise", title: "Reset All Data") {
+                    if matches("Reset All Data", "Delete Account", "Danger", "Réinitialiser", "Supprimer") {
+                        settingsSection(L10n.t("Danger Zone", fr: "Zone sensible", lang: lang)) {
+                            settingsDangerRow(
+                                icon: "arrow.counterclockwise",
+                                title: L10n.t("Reset All Data", fr: "Réinitialiser toutes les données", lang: lang)
+                            ) {
                                 showResetConfirmation = true
                             }
                             divider
-                            settingsDangerRow(icon: "trash", title: "Delete Account") {
+                            settingsDangerRow(
+                                icon: "trash",
+                                title: L10n.t("Delete Account", fr: "Supprimer le profil local", lang: lang)
+                            ) {
                                 showDeleteConfirmation = true
                             }
                         }
@@ -211,12 +330,15 @@ struct SettingsView: View {
             .safeAreaInset(edge: .top) {
                 ZStack {
                     HStack {
-                        CircularActionButton(systemImage: "xmark", accessibilityLabel: "Close") {
+                        CircularActionButton(
+                            systemImage: "xmark",
+                            accessibilityLabel: L10n.t("Close", fr: "Fermer", lang: lang)
+                        ) {
                             dismiss()
                         }
                         Spacer()
                     }
-                    Text("Settings")
+                    Text(L10n.t("Settings", fr: "Réglages", lang: lang))
                         .font(BloomTypography.navTitle)
                         .foregroundStyle(BloomColors.textPrimary)
                 }
@@ -225,28 +347,36 @@ struct SettingsView: View {
                 .background(BloomColors.bgCanvas)
             }
             .confirmationDialog(
-                "Reset all logged cycle data?",
+                L10n.t("Reset all logged cycle data?", fr: "Réinitialiser toutes les données enregistrées ?", lang: lang),
                 isPresented: $showResetConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Reset All Data", role: .destructive) {
+                Button(L10n.t("Reset All Data", fr: "Tout réinitialiser", lang: lang), role: .destructive) {
                     store.resetAllData()
                 }
-                Button("Cancel", role: .cancel) {}
+                Button(L10n.t("Cancel", fr: "Annuler", lang: lang), role: .cancel) {}
             } message: {
-                Text("This permanently erases all local period, intimacy, symptom, and note records.")
+                Text(L10n.t(
+                    "This permanently erases all local period, intimacy, symptom, and note records.",
+                    fr: "Cette action efface définitivement vos règles, symptômes, notes et données d’intimité locales.",
+                    lang: lang
+                ))
             }
             .confirmationDialog(
-                "Delete local profile and all data?",
+                L10n.t("Delete local profile and all data?", fr: "Supprimer le profil local et toutes les données ?", lang: lang),
                 isPresented: $showDeleteConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Delete Account", role: .destructive) {
+                Button(L10n.t("Delete Account", fr: "Supprimer", lang: lang), role: .destructive) {
                     store.resetAllData()
                 }
-                Button("Cancel", role: .cancel) {}
+                Button(L10n.t("Cancel", fr: "Annuler", lang: lang), role: .cancel) {}
             } message: {
-                Text("Bloom stores no server account. This deletes your local profile and resets the app.")
+                Text(L10n.t(
+                    "Bloom stores no server account. This deletes your local profile and resets the app.",
+                    fr: "Bloom ne stocke aucun compte serveur. Cela supprime votre profil local et réinitialise l’app.",
+                    lang: lang
+                ))
             }
             .alert(
                 infoAlertTitle ?? "",
@@ -277,7 +407,7 @@ struct SettingsView: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(BloomColors.textSecondary)
 
-            TextField("Search settings...", text: $searchText)
+            TextField(L10n.t("Search settings...", fr: "Rechercher dans les réglages...", lang: lang), text: $searchText)
                 .font(BloomTypography.bodyMedium)
                 .foregroundStyle(BloomColors.textPrimary)
 
@@ -301,7 +431,14 @@ struct SettingsView: View {
 
     private var supportBanner: some View {
         Button {
-            presentInfo("Support Our Team", "Thank you for supporting independent, privacy-first health software.")
+            presentInfo(
+                L10n.t("Support Our Team", fr: "Soutenir l’équipe", lang: lang),
+                L10n.t(
+                    "Thank you for supporting independent, privacy-first health software.",
+                    fr: "Merci de soutenir un projet indépendant respectueux de votre vie privée.",
+                    lang: lang
+                )
+            )
         } label: {
             HStack(spacing: 14) {
                 ZStack {
@@ -315,11 +452,11 @@ struct SettingsView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Support Our Team")
+                    Text(L10n.t("Support Our Team", fr: "Soutenir l’équipe", lang: lang))
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(Color.white)
 
-                    Text("Enjoying Bloom? Help keep us going")
+                    Text(L10n.t("Enjoying Bloom? Help keep us going", fr: "Vous aimez Bloom ? Aidez-nous à continuer", lang: lang))
                         .font(BloomTypography.caption)
                         .foregroundStyle(Color.white.opacity(0.8))
                 }
@@ -349,7 +486,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .BloomCard(cornerRadius: BloomGeometry.cardRadius)
+            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
         }
     }
 

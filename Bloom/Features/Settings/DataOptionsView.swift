@@ -8,6 +8,9 @@ struct DataOptionsView: View {
     @State private var periodDuration: Int = 6
     @State private var cycleLength: Int = 30
     @State private var showDatePicker: Bool = false
+    @State private var showingPastPeriods: Bool = false
+
+    private var lang: AppLanguage { store.language }
 
     private var hasChanges: Bool {
         !store.engine.calendar.isDate(lastPeriodDate, inSameDayAs: store.settings.lastPeriodStartDate)
@@ -18,11 +21,15 @@ struct DataOptionsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Adjust your baseline cycle values. These are used for predictions until enough complete cycles have been logged.")
-                    .font(BloomTypography.bodySmall)
-                    .foregroundStyle(BloomColors.textSecondary)
-                    .lineSpacing(3)
-                    .padding(.top, 4)
+                Text(L10n.t(
+                    "Adjust your baseline cycle values. These are used for predictions until enough complete cycles have been logged.",
+                    fr: "Ajustez vos valeurs de cycle de référence. Elles servent de base tant que vous n’avez pas enregistré au moins 3 cycles complets.",
+                    lang: lang
+                ))
+                .font(BloomTypography.bodySmall)
+                .foregroundStyle(BloomColors.textSecondary)
+                .lineSpacing(3)
+                .padding(.top, 4)
 
                 // Card 1: Last Period Start Date
                 VStack(spacing: 12) {
@@ -33,11 +40,11 @@ struct DataOptionsView: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Last Period Start Date")
+                                Text(L10n.t("Last Period Start Date", fr: "Date des dernières règles", lang: lang))
                                     .font(BloomTypography.caption)
                                     .foregroundStyle(BloomColors.textSecondary)
 
-                                Text(formattedDate(lastPeriodDate))
+                                Text(L10n.formatDate(lastPeriodDate, format: "d MMMM yyyy", lang: lang))
                                     .font(.system(size: 16, weight: .medium))
                                     .foregroundStyle(BloomColors.textPrimary)
                             }
@@ -52,22 +59,23 @@ struct DataOptionsView: View {
                     if showDatePicker {
                         Divider().overlay(BloomColors.borderSubtle)
                         DatePicker(
-                            "Last Period Start Date",
+                            L10n.t("Last Period Start Date", fr: "Date des dernières règles", lang: lang),
                             selection: $lastPeriodDate,
                             in: ...Date(),
                             displayedComponents: .date
                         )
                         .datePickerStyle(.graphical)
                         .tint(BloomColors.accentBleed)
+                        .environment(\.locale, lang.locale)
                     }
                 }
                 .padding(16)
-                .BloomCard(cornerRadius: BloomGeometry.ctaRadius)
+                .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
 
                 // Card 2: Period Duration
                 stepperCard(
-                    title: "Period Duration",
-                    valueText: "\(periodDuration) days",
+                    title: L10n.t("Period Duration", fr: "Durée des règles", lang: lang),
+                    valueText: L10n.t("\(periodDuration) days", fr: "\(periodDuration) jours", lang: lang),
                     canDecrement: periodDuration > 2,
                     canIncrement: periodDuration < 14,
                     onDecrement: {
@@ -82,8 +90,8 @@ struct DataOptionsView: View {
 
                 // Card 3: Cycle Length
                 stepperCard(
-                    title: "Cycle Length",
-                    valueText: "\(cycleLength) days",
+                    title: L10n.t("Cycle Length", fr: "Durée du cycle", lang: lang),
+                    valueText: L10n.t("\(cycleLength) days", fr: "\(cycleLength) jours", lang: lang),
                     canDecrement: cycleLength > 21,
                     canIncrement: cycleLength < 45,
                     onDecrement: {
@@ -96,20 +104,48 @@ struct DataOptionsView: View {
                     }
                 )
 
+                // Quick add past periods (3-12 months)
+                Button {
+                    showingPastPeriods = true
+                } label: {
+                    HStack(spacing: 12) {
+                        IconBadgeView(systemImage: "calendar.badge.plus", color: BloomColors.accentBleed)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.t("Record Past Cycles (3–12 months)", fr: "Saisir des cycles passés (3–12 mois)", lang: lang))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(BloomColors.textPrimary)
+                            Text(L10n.t("Improves accuracy for regular & irregular cycles", fr: "Affine les prévisions, même pour cycles irréguliers", lang: lang))
+                                .font(BloomTypography.micro)
+                                .foregroundStyle(BloomColors.textSecondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(BloomColors.textTertiary)
+                    }
+                    .padding(14)
+                    .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
+                }
+                .buttonStyle(.plain)
+
                 // Info Card
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("About These Values")
+                    Text(L10n.t("About These Values", fr: "À propos de ces valeurs", lang: lang))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(BloomColors.textPrimary)
 
-                    Text("After you log 3 complete cycles, Bloom automatically switches to calculating your cycle and period averages from your actual logged history.")
-                        .font(BloomTypography.caption)
-                        .foregroundStyle(BloomColors.textSecondary)
-                        .lineSpacing(3)
+                    Text(L10n.t(
+                        "After you log 3 complete cycles (ideally up to 12 months), Bloom automatically computes adaptive averages from your history and adjusts for irregular cycles.",
+                        fr: "Dès 3 cycles complets enregistrés (idéalement jusqu’à 12 mois), Bloom calcule automatiquement vos moyennes adaptatives et s’ajuste aux cycles irréguliers.",
+                        lang: lang
+                    ))
+                    .font(BloomTypography.caption)
+                    .foregroundStyle(BloomColors.textSecondary)
+                    .lineSpacing(3)
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .BloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCardSecondary, showBorder: false)
+                .bleedCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCardSecondary, showBorder: false)
                 .padding(.top, 4)
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
@@ -120,12 +156,15 @@ struct DataOptionsView: View {
         .safeAreaInset(edge: .top) {
             ZStack {
                 HStack {
-                    CircularActionButton(systemImage: "chevron.left", accessibilityLabel: "Back") {
+                    CircularActionButton(
+                        systemImage: "chevron.left",
+                        accessibilityLabel: L10n.t("Back", fr: "Retour", lang: lang)
+                    ) {
                         dismiss()
                     }
                     Spacer()
                 }
-                Text("Data Options")
+                Text(L10n.t("Data Options", fr: "Options de cycle", lang: lang))
                     .font(BloomTypography.navTitle)
                     .foregroundStyle(BloomColors.textPrimary)
             }
@@ -134,7 +173,10 @@ struct DataOptionsView: View {
             .background(BloomColors.bgCanvas)
         }
         .safeAreaInset(edge: .bottom) {
-            PrimaryCTAButton(title: "Save Changes", isDisabled: !hasChanges) {
+            PrimaryCTAButton(
+                title: L10n.t("Save Changes", fr: "Enregistrer", lang: lang),
+                isDisabled: !hasChanges
+            ) {
                 store.updateCycleOptions(
                     lastPeriodStart: lastPeriodDate,
                     periodDuration: periodDuration,
@@ -145,6 +187,9 @@ struct DataOptionsView: View {
             .padding(.horizontal, BloomGeometry.horizontalPadding)
             .padding(.vertical, 12)
             .background(BloomColors.bgCanvas)
+        }
+        .sheet(isPresented: $showingPastPeriods) {
+            PastPeriodsSheet()
         }
         .onAppear {
             lastPeriodDate = store.settings.lastPeriodStartDate
@@ -203,12 +248,6 @@ struct DataOptionsView: View {
             .background(BloomColors.bgCardSecondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .padding(16)
-        .BloomCard(cornerRadius: BloomGeometry.ctaRadius)
-    }
-
-    private func formattedDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "d MMMM yyyy"
-        return formatter.string(from: date)
+        .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
     }
 }

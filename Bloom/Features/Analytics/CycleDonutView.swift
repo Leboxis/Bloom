@@ -4,6 +4,7 @@ struct CycleDonutView: View {
     let bleedDays: Int
     let follicularDays: Int
     let lutealDays: Int
+    var lang: AppLanguage = .fr
 
     private let ringDiameter: CGFloat = 176
     private let strokeWidth: CGFloat = 18
@@ -47,7 +48,7 @@ struct CycleDonutView: View {
                         .font(BloomTypography.donutNumber)
                         .foregroundStyle(BloomColors.textPrimary)
 
-                    Text("days avg.")
+                    Text(L10n.t("days avg.", fr: "jours moy.", lang: lang))
                         .font(BloomTypography.caption)
                         .foregroundStyle(BloomColors.textSecondary)
                 }
@@ -55,9 +56,9 @@ struct CycleDonutView: View {
             .frame(width: ringDiameter, height: ringDiameter)
 
             HStack(spacing: 8) {
-                legendColumn(color: BloomColors.accentBleed, name: "Bleed", days: bleedDays)
-                legendColumn(color: BloomColors.accentFertile, name: "Follicular", days: follicularDays)
-                legendColumn(color: BloomColors.accentLuteal, name: "Luteal", days: lutealDays)
+                legendColumn(color: BloomColors.accentBleed, name: L10n.t("Bleed", fr: "Règles", lang: lang), days: bleedDays)
+                legendColumn(color: BloomColors.accentFertile, name: L10n.t("Follicular", fr: "Folliculaire", lang: lang), days: follicularDays)
+                legendColumn(color: BloomColors.accentLuteal, name: L10n.t("Luteal", fr: "Lutéale", lang: lang), days: lutealDays)
             }
         }
     }
@@ -74,7 +75,7 @@ struct CycleDonutView: View {
                     .foregroundStyle(BloomColors.textPrimary)
             }
 
-            Text("\(days) days")
+            Text(L10n.t("\(days) days", fr: "\(days) jours", lang: lang))
                 .font(BloomTypography.micro)
                 .foregroundStyle(BloomColors.textSecondary)
         }

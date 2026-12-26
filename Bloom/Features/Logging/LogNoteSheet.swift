@@ -13,32 +13,45 @@ struct LogNoteSheet: View {
         self.targetDate = targetDate
     }
 
+    private var lang: AppLanguage { store.language }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                CircularActionButton(systemImage: "xmark", accessibilityLabel: "Close") {
+                CircularActionButton(
+                    systemImage: "xmark",
+                    accessibilityLabel: L10n.t("Close", fr: "Fermer", lang: lang)
+                ) {
                     dismiss()
                 }
                 Spacer()
             }
             .padding(.top, 8)
 
-            Text("Log Note")
+            Text(L10n.t("Log Note", fr: "Ajouter une note", lang: lang))
                 .font(BloomTypography.sheetTitle)
                 .foregroundStyle(BloomColors.textPrimary)
 
-            Text("Write a note about how you're feeling or anything you want to remember.")
-                .font(BloomTypography.bodySmall)
-                .foregroundStyle(BloomColors.textSecondary)
-                .lineSpacing(3)
+            Text(L10n.t(
+                "Write a note about how you're feeling or anything you want to remember.",
+                fr: "Notez comment vous vous sentez ou tout ce que vous souhaitez retenir.",
+                lang: lang
+            ))
+            .font(BloomTypography.bodySmall)
+            .foregroundStyle(BloomColors.textSecondary)
+            .lineSpacing(3)
 
             Spacer(minLength: 24)
 
-            BloomNoteEditor(placeholder: "Write your note...", text: $noteText, height: 110)
-                .focused($isFocused)
+            BloomNoteEditor(
+                placeholder: L10n.t("Write your note...", fr: "Écrivez votre note...", lang: lang),
+                text: $noteText,
+                height: 110
+            )
+            .focused($isFocused)
 
             PrimaryCTAButton(
-                title: "Log Note",
+                title: L10n.t("Log Note", fr: "Enregistrer la note", lang: lang),
                 isDisabled: noteText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ) {
                 store.logNote(on: targetDate, text: noteText)

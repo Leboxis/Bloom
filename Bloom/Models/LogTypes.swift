@@ -8,52 +8,49 @@ enum IntimacyProtection: String, CaseIterable, Codable, Identifiable, Sendable {
     var id: String { rawValue }
 
     var title: String {
+        localizedTitle(lang: .en)
+    }
+
+    func localizedTitle(lang: AppLanguage) -> String {
         switch self {
-        case .ratherNotSay: return "Rather not say"
-        case .protected: return "Protected"
-        case .unprotected: return "Unprotected"
+        case .ratherNotSay: return L10n.t("Rather not say", fr: "Je préfère ne pas dire", lang: lang)
+        case .protected: return L10n.t("Protected", fr: "Protégé", lang: lang)
+        case .unprotected: return L10n.t("Unprotected", fr: "Non protégé", lang: lang)
         }
     }
 }
 
-enum SymptomType: String, CaseIterable, Codable, Identifiable, Sendable {
-    case acne = "Acne"
-    case bloating = "Bloating"
-    case breastTenderness = "Breast tenderness"
-    case constipation = "Constipation"
-    case cramps = "Cramps"
-    case cravings = "Cravings"
-    case diarrhea = "Diarrhea"
-    case disruptedSleep = "Disrupted sleep"
-    case feelingLow = "Feeling low"
-    case headache = "Headache"
-    case lowEnergy = "Low energy/fatigue"
-    case lowerBackPain = "Lower back pain"
-    case nausea = "Nausea"
-    case spotting = "Spotting"
-    case waterRetention = "Water retention"
-    case other = "Other"
-
-    var id: String { rawValue }
-}
-
 enum CalendarVisualStyle: String, CaseIterable, Codable, Identifiable, Sendable {
-    case BloomNative
+    case bloomNative
     case editorialReference
 
     var id: String { rawValue }
 
     var title: String {
+        localizedTitle(lang: .en)
+    }
+
+    func localizedTitle(lang: AppLanguage) -> String {
         switch self {
-        case .BloomNative: return "Bloom Native"
-        case .editorialReference: return "Editorial Classic (FR)"
+        case .bloomNative: return L10n.t("Bloom Native", fr: "Bloom Natif", lang: lang)
+        case .editorialReference: return L10n.t("Editorial Classic (FR)", fr: "Classique Éditorial (FR)", lang: lang)
         }
     }
 
-    var subtitle: String {
+    func localizedSubtitle(lang: AppLanguage) -> String {
         switch self {
-        case .BloomNative: return "Warm paper, floating legend, dashed rings"
-        case .editorialReference: return "Pure white, coral & teal, 16-dot ovulation"
+        case .bloomNative:
+            return L10n.t(
+                "Warm paper, floating legend, dashed rings",
+                fr: "Papier chaud, légende flottante, anneaux pointillés",
+                lang: lang
+            )
+        case .editorialReference:
+            return L10n.t(
+                "Pure white, coral & teal, 16-dot ovulation",
+                fr: "Blanc pur, corail & sarcelle, ovulation en 16 points",
+                lang: lang
+            )
         }
     }
 }
@@ -68,6 +65,13 @@ enum AnalyticsTimeRange: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .sixMonths: return 6
         case .twelveMonths: return 12
+        }
+    }
+
+    func localizedTitle(lang: AppLanguage) -> String {
+        switch self {
+        case .sixMonths: return L10n.t("Last 6 Months", fr: "6 derniers mois", lang: lang)
+        case .twelveMonths: return L10n.t("Last 12 Months", fr: "12 derniers mois", lang: lang)
         }
     }
 }

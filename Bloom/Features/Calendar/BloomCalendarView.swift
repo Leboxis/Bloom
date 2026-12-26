@@ -4,15 +4,17 @@ struct BloomCalendarView: View {
     @Environment(CycleStore.self) private var store
 
     @State private var selectedDate: SelectedDateWrapper?
+    @State private var showingPastPeriods = false
     @State private var hasScrolledToToday = false
 
-    private let weekdaySymbols = ["M", "T", "W", "T", "F", "S", "S"]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+
+    private var lang: AppLanguage { store.language }
 
     private var months: [CalendarMonthDescriptor] {
         CalendarMonthDescriptor.generateMonths(
             around: store.today,
-            pastMonths: 6,
+            pastMonths: 12,
             futureMonths: 12,
             calendar: store.engine.calendar
         )
@@ -24,16 +26,21 @@ struct BloomCalendarView: View {
     }
 
     var body: some View {
+        let status = store.currentStatus
+
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 32) {
+                    // Recommendation / irregular cycle status card
+                    predictionInfoCard(status: status)
+
                     ForEach(months) { month in
                         monthSection(month)
                             .id(month.id)
                     }
                 }
                 .padding(.horizontal, BloomGeometry.horizontalPadding)
-                .padding(.top, 96) // Space for floating legend pill
+                .padding(.top, 114) // Space for floating legend pill
                 .padding(.bottom, 40)
             }
             .background(BloomColors.bgCanvas.ignoresSafeArea())
@@ -51,38 +58,112 @@ struct BloomCalendarView: View {
         .sheet(item: $selectedDate) { wrapper in
             DayDetailSheet(date: wrapper.date)
         }
+        .sheet(isPresented: $showingPastPeriods) {
+            PastPeriodsSheet()
+        }
+    }
+
+    // MARK: - Prediction Info / Past Cycles Card
+
+    private func predictionInfoCard(status: CycleStatusSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: status.isIrregularCycle ? "waveform.path.ecg" : "sparkles")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(status.isIrregularCycle ? BloomColors.accentLuteal : BloomColors.accentFertile)
+
+                Text(
+                    status.isIrregularCycle
+                        ? L10n.t("Irregular cycles detected · Adaptive predictions", fr: "Cycles irréguliers détectés · Prévisions adaptatives", lang: lang)
+                        : (status.completedCyclesCount >= 3
+                            ? L10n.t("Personalized predictions (\(status.completedCyclesCount) cycles)", fr: "Prévisions personnalisées (\(status.completedCyclesCount) cycles)", lang: lang)
+                            : L10n.t("Add 3+ past cycles (up to 12 months)", fr: "Ajoutez vos 3+ derniers cycles (jusqu’à 12 mois)", lang: lang))
+                )
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(BloomColors.textPrimary)
+
+                Spacer()
+            }
+
+            if status.isIrregularCycle, let minC = status.minCycleLength, let maxC = status.maxCycleLength {
+                Text(L10n.t(
+                    "Your cycles vary between \(minC) and \(maxC) days. Bloom widens your predicted fertile window to adapt.",
+                    fr: "Vos cycles varient entre \(minC) et \(maxC) jours. Bloom élargit la fenêtre de fertilité prévue pour s’adapter.",
+                    lang: lang
+                ))
+                .font(BloomTypography.micro)
+                .foregroundStyle(BloomColors.textSecondary)
+                .lineSpacing(2)
+            } else if status.completedCyclesCount < 3 {
+                Text(L10n.t(
+                    "Recording at least 3 recent cycles (ideally 12 months) improves period, ovulation, and fertility predictions.",
+                    fr: "Enregistrer au moins les 3 derniers cycles (idéalement 12 mois) affine les prévisions de règles, d’ovulation et de fertilité.",
+                    lang: lang
+                ))
+                .font(BloomTypography.micro)
+                .foregroundStyle(BloomColors.textSecondary)
+                .lineSpacing(2)
+            }
+
+            Button {
+                HapticManager.impact(.light, enabled: store.settings.hapticsEnabled)
+                showingPastPeriods = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 13))
+                    Text(L10n.t("Log past period dates", fr: "Saisir des règles passées", lang: lang))
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                .foregroundStyle(BloomColors.accentBleed)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .bleedCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCard)
     }
 
     // MARK: - Floating Translucent Legend Pill
 
     private var floatingLegendPill: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 16) {
-                legendItem(label: "Period") {
+            HStack(spacing: 12) {
+                legendItem(label: L10n.t("Period", fr: "Règles", lang: lang)) {
                     Circle()
                         .fill(BloomColors.accentBleed)
                         .frame(width: 8, height: 8)
                 }
-                legendItem(label: "Fertile Window") {
+                legendItem(label: L10n.t("Fertile", fr: "Fertilité", lang: lang)) {
                     Circle()
-                        .fill(BloomColors.accentFertile)
-                        .frame(width: 8, height: 8)
+                        .stroke(BloomColors.accentFertile, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
+                        .frame(width: 9, height: 9)
+                }
+                legendItem(label: L10n.t("Ovulation", fr: "Ovulation", lang: lang)) {
+                    Circle()
+                        .stroke(BloomColors.accentInfo, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [0.1, 3.2]))
+                        .frame(width: 10, height: 10)
                 }
             }
-            HStack(spacing: 16) {
-                legendItem(label: "Logged") {
+            HStack(spacing: 12) {
+                legendItem(label: L10n.t("Predicted", fr: "Prévues", lang: lang)) {
+                    Circle()
+                        .stroke(BloomColors.accentBleed, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
+                        .frame(width: 9, height: 9)
+                }
+                legendItem(label: L10n.t("Logged", fr: "Noté", lang: lang)) {
                     Circle()
                         .fill(BloomColors.textPrimary)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 7, height: 7)
                 }
-                legendItem(label: "Intimacy") {
+                legendItem(label: L10n.t("Intimacy", fr: "Intimité", lang: lang)) {
                     Image(systemName: "heart.fill")
                         .font(.system(size: 8))
                         .foregroundStyle(BloomColors.accentIntimacy)
                 }
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(
@@ -93,11 +174,12 @@ struct BloomCalendarView: View {
     }
 
     private func legendItem<Icon: View>(label: String, @ViewBuilder icon: () -> Icon) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             icon()
             Text(label)
-                .font(BloomTypography.micro)
+                .font(.system(size: 11.5))
                 .foregroundStyle(BloomColors.textSecondary)
+                .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -105,13 +187,15 @@ struct BloomCalendarView: View {
     // MARK: - Month Grid
 
     private func monthSection(_ month: CalendarMonthDescriptor) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(formattedMonthTitle(month.firstDayOfMonth))
+        let weekdays = L10n.weekdaySymbols(lang: lang)
+
+        return VStack(alignment: .leading, spacing: 14) {
+            Text(L10n.formatMonthYear(month.firstDayOfMonth, lang: lang))
                 .font(BloomTypography.monthTitle)
                 .foregroundStyle(BloomColors.textPrimary)
 
             LazyVGrid(columns: columns, spacing: 4) {
-                ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                ForEach(Array(weekdays.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(BloomTypography.micro)
                         .foregroundStyle(BloomColors.textSecondary)
@@ -127,7 +211,8 @@ struct BloomCalendarView: View {
                                 for: date,
                                 today: store.today,
                                 settings: store.settings,
-                                records: store.records
+                                records: store.records,
+                                highlightOvulation: true
                             ),
                             record: store.record(for: date)
                         )
@@ -142,12 +227,6 @@ struct BloomCalendarView: View {
                 }
             }
         }
-    }
-
-    private func formattedMonthTitle(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MMMM yyyy"
-        return formatter.string(from: date)
     }
 }
 
@@ -207,10 +286,16 @@ struct BloomDayCellView: View {
                     BloomColors.accentBleed,
                     style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])
                 )
-        case .predictedFertile, .ovulation:
+        case .ovulation:
             Circle()
                 .stroke(
-                    BloomColors.accentFertile.opacity(0.6),
+                    BloomColors.accentInfo,
+                    style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.1, 7.0])
+                )
+        case .predictedFertile:
+            Circle()
+                .stroke(
+                    BloomColors.accentFertile.opacity(0.75),
                     style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])
                 )
         case .today:
@@ -227,16 +312,18 @@ struct BloomDayCellView: View {
             return Color.white
         case .today:
             return BloomColors.ctaForeground
+        case .ovulation:
+            return BloomColors.accentInfo
         case .future:
             return BloomColors.textTertiary
-        case .normal, .predictedPeriod, .predictedFertile, .ovulation:
+        case .normal, .predictedPeriod, .predictedFertile:
             return BloomColors.textPrimary
         }
     }
 
     private var textWeight: Font.Weight {
         switch state {
-        case .today: return .semibold
+        case .today, .ovulation: return .semibold
         case .loggedPeriod: return .medium
         default: return .regular
         }

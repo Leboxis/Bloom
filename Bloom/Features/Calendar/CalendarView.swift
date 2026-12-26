@@ -6,7 +6,7 @@ struct CalendarView: View {
     var body: some View {
         Group {
             switch store.settings.calendarStyle {
-            case .BloomNative:
+            case .bloomNative:
                 BloomCalendarView()
             case .editorialReference:
                 ReferenceCalendarView()
@@ -24,7 +24,7 @@ struct CalendarMonthDescriptor: Identifiable, Hashable {
 
     static func generateMonths(
         around referenceDate: Date,
-        pastMonths: Int = 6,
+        pastMonths: Int = 12,
         futureMonths: Int = 12,
         calendar: Calendar
     ) -> [CalendarMonthDescriptor] {
@@ -44,7 +44,6 @@ struct CalendarMonthDescriptor: Identifiable, Hashable {
             let month = comps.month ?? 1
 
             let weekday = isoCalendar.component(.weekday, from: monthStart)
-            // Monday = 0 ... Sunday = 6
             let leadingBlanks = (weekday + 5) % 7
 
             var cells: [Date?] = Array(repeating: nil, count: leadingBlanks)

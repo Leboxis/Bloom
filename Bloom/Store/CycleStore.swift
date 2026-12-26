@@ -49,12 +49,16 @@ final class CycleStore {
 
     // MARK: - Derived Snapshots
 
+    var language: AppLanguage {
+        AppLanguage.from(name: settings.languageName)
+    }
+
     var today: Date {
         engine.startOfDay(Date())
     }
 
     var currentStatus: CycleStatusSnapshot {
-        engine.status(for: today, settings: settings)
+        engine.status(for: today, settings: settings, records: records)
     }
 
     func analytics(for range: AnalyticsTimeRange) -> AnalyticsSnapshot {
@@ -79,6 +83,32 @@ final class CycleStore {
         var current = records[key] ?? DayRecord(id: key)
         current.period = PeriodEntry(flow: flow, notes: notes.trimmingCharacters(in: .whitespacesAndNewlines))
         records[key] = current
+        let day = engine.startOfDay(date)
+        if day < trackingStartDate {
+            trackingStartDate = day
+        }
+        HapticManager.notification(.success, enabled: settings.hapticsEnabled)
+        save()
+    }
+
+    /// Logs a complete past or current period episode (used for recording 3–12 months of history).
+    func logPeriodRange(startDate: Date, duration: Int, flow: FlowIntensity = .medium) {
+        let start = engine.startOfDay(startDate)
+        let clampedDuration = max(1, min(14, duration))
+        for offset in 0..<clampedDuration {
+            if let date = engine.calendar.date(byAdding: .day, value: offset, to: start) {
+                let key = engine.dayKey(for: date)
+                var current = records[key] ?? DayRecord(id: key)
+                current.period = PeriodEntry(flow: flow, notes: current.period?.notes ?? "", loggedAt: date)
+                records[key] = current
+            }
+        }
+        if start < trackingStartDate {
+            trackingStartDate = start
+        }
+        if start > settings.lastPeriodStartDate {
+            settings.lastPeriodStartDate = start
+        }
         HapticManager.notification(.success, enabled: settings.hapticsEnabled)
         save()
     }

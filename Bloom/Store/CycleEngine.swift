@@ -1,5 +1,17 @@
 ﻿import Foundation
 
+struct CyclePredictionModel: Sendable {
+    let anchorStartDate: Date
+    let effectiveCycleLength: Int
+    let effectivePeriodDuration: Int
+    let completedCyclesCount: Int
+    let minCycleLength: Int?
+    let maxCycleLength: Int?
+    let standardDeviation: Double
+    let isIrregular: Bool
+    let isUsingPersonalHistory: Bool
+}
+
 struct CycleStatusSnapshot: Sendable {
     let currentPhase: CyclePhase
     let cycleDay: Int
@@ -9,7 +21,12 @@ struct CycleStatusSnapshot: Sendable {
     let nextPeriodEndDate: Date
     let currentFertileStart: Date
     let currentFertileEnd: Date
+    let estimatedOvulationDate: Date
     let isCurrentlyInFertileWindow: Bool
+    let isIrregularCycle: Bool
+    let completedCyclesCount: Int
+    let minCycleLength: Int?
+    let maxCycleLength: Int?
 }
 
 struct AnalyticsSnapshot: Sendable {
@@ -20,6 +37,9 @@ struct AnalyticsSnapshot: Sendable {
     let cyclesTracked: Int?
     let trackingSince: Date
     let hasEnoughCyclesForPredictions: Bool
+    let isIrregularCycle: Bool
+    let minCycleLength: Int?
+    let maxCycleLength: Int?
 
     let daysUntilNextPeriod: Int
     let nextPeriodStart: Date
@@ -27,6 +47,7 @@ struct AnalyticsSnapshot: Sendable {
     let daysUntilNextFertile: Int
     let nextFertileStart: Date
     let nextFertileEnd: Date
+    let estimatedOvulationDate: Date
 
     let mostCommonFlow: FlowIntensity?
     let heavyFlowDays: Int
@@ -67,11 +88,123 @@ struct CycleEngine {
         calendar.startOfDay(for: date)
     }
 
-    func status(for referenceDate: Date, settings: CycleSettings) -> CycleStatusSnapshot {
+    /// Extracts distinct period episodes `(startDate, durationDays)` sorted oldest -> newest.
+    func extractPeriodClusters(from records: [String: DayRecord], maxMonthsBack: Int = 12, referenceDate: Date) -> [(start: Date, duration: Int)] {
+        let cutoff = calendar.date(byAdding: .month, value: -maxMonthsBack, to: startOfDay(referenceDate)) ?? startOfDay(referenceDate)
+        let sortedDates = records.values
+            .filter { $0.period != nil }
+            .compactMap { dateFromKey($0.id) }
+            .map { startOfDay($0) }
+            .filter { $0 >= cutoff }
+            .sorted()
+
+        var clusters: [(start: Date, end: Date)] = []
+        for date in sortedDates {
+            if var last = clusters.last,
+               let gap = calendar.dateComponents([.day], from: last.end, to: date).day,
+               gap <= 3 {
+                last.end = date
+                clusters[clusters.count - 1] = last
+            } else {
+                clusters.append((start: date, end: date))
+            }
+        }
+
+        return clusters.map { cluster in
+            let days = (calendar.dateComponents([.day], from: cluster.start, to: cluster.end).day ?? 0) + 1
+            return (start: cluster.start, duration: max(1, min(14, days)))
+        }
+    }
+
+    /// Builds an adaptive prediction model from up to 12 months of logged history (and adapts to irregular cycles).
+    func predictionModel(
+        referenceDate: Date,
+        settings: CycleSettings,
+        records: [String: DayRecord]
+    ) -> CyclePredictionModel {
+        let clusters = extractPeriodClusters(from: records, maxMonthsBack: 12, referenceDate: referenceDate)
+
+        var cycleLengths: [Int] = []
+        if clusters.count >= 2 {
+            for idx in 1..<clusters.count {
+                let diff = calendar.dateComponents([.day], from: clusters[idx - 1].start, to: clusters[idx].start).day ?? 0
+                if diff >= 15 && diff <= 65 {
+                    cycleLengths.append(diff)
+                }
+            }
+        }
+
+        let anchor = clusters.last?.start ?? startOfDay(settings.lastPeriodStartDate)
+        let completedCount = cycleLengths.count
+
+        guard completedCount >= 1 else {
+            return CyclePredictionModel(
+                anchorStartDate: anchor,
+                effectiveCycleLength: max(21, settings.cycleLength),
+                effectivePeriodDuration: max(2, min(settings.periodDuration, 14)),
+                completedCyclesCount: 0,
+                minCycleLength: nil,
+                maxCycleLength: nil,
+                standardDeviation: 0,
+                isIrregular: false,
+                isUsingPersonalHistory: false
+            )
+        }
+
+        // Recency-weighted average so irregular/shifting cycles adapt smoothly
+        var weightedSum = 0.0
+        var totalWeight = 0.0
+        for (index, length) in cycleLengths.enumerated() {
+            let weight = Double(index + 1)
+            weightedSum += Double(length) * weight
+            totalWeight += weight
+        }
+        let weightedCycle = Int((weightedSum / max(1, totalWeight)).rounded())
+
+        let mean = Double(cycleLengths.reduce(0, +)) / Double(completedCount)
+        let variance = cycleLengths.reduce(0.0) { $0 + pow(Double($1) - mean, 2) } / Double(completedCount)
+        let stdDev = sqrt(variance)
+        let minLen = cycleLengths.min() ?? weightedCycle
+        let maxLen = cycleLengths.max() ?? weightedCycle
+        let isIrregular = completedCount >= 2 && ((maxLen - minLen) >= 7 || stdDev >= 3.0)
+
+        let avgPeriod = Int((Double(clusters.map(\.duration).reduce(0, +)) / Double(clusters.count)).rounded())
+
+        // Blend manual baseline if fewer than 3 completed cycles, switch fully to personal history at 3+
+        let finalCycleLength: Int
+        let finalPeriodDuration: Int
+        if completedCount >= 3 {
+            finalCycleLength = max(21, min(60, weightedCycle))
+            finalPeriodDuration = max(2, min(12, avgPeriod))
+        } else {
+            let blended = (Double(weightedCycle) * 0.65) + (Double(settings.cycleLength) * 0.35)
+            finalCycleLength = max(21, min(60, Int(blended.rounded())))
+            finalPeriodDuration = max(2, min(12, avgPeriod))
+        }
+
+        return CyclePredictionModel(
+            anchorStartDate: anchor,
+            effectiveCycleLength: finalCycleLength,
+            effectivePeriodDuration: finalPeriodDuration,
+            completedCyclesCount: completedCount,
+            minCycleLength: minLen,
+            maxCycleLength: maxLen,
+            standardDeviation: stdDev,
+            isIrregular: isIrregular,
+            isUsingPersonalHistory: completedCount >= 3
+        )
+    }
+
+    func status(
+        for referenceDate: Date,
+        settings: CycleSettings,
+        records: [String: DayRecord] = [:]
+    ) -> CycleStatusSnapshot {
+        let model = predictionModel(referenceDate: referenceDate, settings: settings, records: records)
         let today = startOfDay(referenceDate)
-        let anchor = startOfDay(settings.lastPeriodStartDate)
-        let cycleLength = max(21, settings.cycleLength)
-        let periodDuration = max(2, min(settings.periodDuration, cycleLength - 10))
+        let anchor = model.anchorStartDate
+        let cycleLength = model.effectiveCycleLength
+        let periodDuration = max(2, min(model.effectivePeriodDuration, cycleLength - 10))
 
         let rawDays = calendar.dateComponents([.day], from: anchor, to: today).day ?? 0
         let modDay = ((rawDays % cycleLength) + cycleLength) % cycleLength
@@ -83,11 +216,13 @@ struct CycleEngine {
         let nextPeriodEnd = calendar.date(byAdding: .day, value: periodDuration - 1, to: nextPeriodStart) ?? nextPeriodStart
         let daysUntilNextPeriod = max(0, calendar.dateComponents([.day], from: today, to: nextPeriodStart).day ?? 0)
 
-        // Ovulation ~14 days before next period; fertile window spans ovulation-5 ... ovulation+1
+        // Ovulation ~14 days before next period; widen fertile window slightly if cycles are irregular
         let ovulationOffset = max(periodDuration + 2, cycleLength - 14)
-        let fertileStartOffset = max(periodDuration, ovulationOffset - 5)
-        let fertileEndOffset = min(cycleLength - 1, ovulationOffset + 1)
+        let irregularPadding = model.isIrregular ? 1 : 0
+        let fertileStartOffset = max(periodDuration, ovulationOffset - 5 - irregularPadding)
+        let fertileEndOffset = min(cycleLength - 1, ovulationOffset + 1 + irregularPadding)
 
+        let ovulationDate = calendar.date(byAdding: .day, value: ovulationOffset, to: currentCycleStart) ?? currentCycleStart
         let fertileStart = calendar.date(byAdding: .day, value: fertileStartOffset, to: currentCycleStart) ?? currentCycleStart
         let fertileEnd = calendar.date(byAdding: .day, value: fertileEndOffset, to: currentCycleStart) ?? currentCycleStart
         let isFertile = (today >= fertileStart && today <= fertileEnd)
@@ -110,7 +245,12 @@ struct CycleEngine {
             nextPeriodEndDate: nextPeriodEnd,
             currentFertileStart: fertileStart,
             currentFertileEnd: fertileEnd,
-            isCurrentlyInFertileWindow: isFertile
+            estimatedOvulationDate: ovulationDate,
+            isCurrentlyInFertileWindow: isFertile,
+            isIrregularCycle: model.isIrregular,
+            completedCyclesCount: model.completedCyclesCount,
+            minCycleLength: model.minCycleLength,
+            maxCycleLength: model.maxCycleLength
         )
     }
 
@@ -119,7 +259,7 @@ struct CycleEngine {
         today referenceDate: Date,
         settings: CycleSettings,
         records: [String: DayRecord],
-        highlightOvulation: Bool = false
+        highlightOvulation: Bool = true
     ) -> CalendarDayVisualState {
         let day = startOfDay(date)
         let today = startOfDay(referenceDate)
@@ -133,18 +273,19 @@ struct CycleEngine {
             return .today
         }
 
-        let anchor = startOfDay(settings.lastPeriodStartDate)
-        let cycleLength = max(21, settings.cycleLength)
-        let periodDuration = max(2, min(settings.periodDuration, cycleLength - 10))
+        let model = predictionModel(referenceDate: referenceDate, settings: settings, records: records)
+        let anchor = model.anchorStartDate
+        let cycleLength = model.effectiveCycleLength
+        let periodDuration = max(2, min(model.effectivePeriodDuration, cycleLength - 10))
         let diff = calendar.dateComponents([.day], from: anchor, to: day).day ?? 0
 
         if diff >= 0 {
             let dayInCycle = (diff % cycleLength) + 1
             let ovulationDay = max(periodDuration + 2, cycleLength - 14) + 1
-            let fertileStart = max(periodDuration + 1, ovulationDay - 5)
-            let fertileEnd = min(cycleLength, ovulationDay + 1)
+            let irregularPadding = model.isIrregular ? 1 : 0
+            let fertileStart = max(periodDuration + 1, ovulationDay - 5 - irregularPadding)
+            let fertileEnd = min(cycleLength, ovulationDay + 1 + irregularPadding)
 
-            // Predicted future period
             if day > today && dayInCycle <= periodDuration {
                 return .predictedPeriod
             }
@@ -190,46 +331,32 @@ struct CycleEngine {
         }
         let mostCommonFlow = flowCounts.max(by: { $0.value < $1.value })?.key
 
-        // Count distinct period clusters to estimate completed cycles
-        let sortedPeriodDates = filteredRecords
-            .filter { $0.period != nil }
-            .compactMap { dateFromKey($0.id) }
-            .sorted()
-
-        var clusterStarts: [Date] = []
-        for date in sortedPeriodDates {
-            if let last = clusterStarts.last,
-               let gap = calendar.dateComponents([.day], from: last, to: date).day,
-               gap <= 10 {
-                continue
-            }
-            clusterStarts.append(date)
-        }
-
-        let completedCycles = max(0, clusterStarts.count - 1)
-        let cyclesTracked: Int? = completedCycles > 0 ? completedCycles : nil
-
-        let avgCycle = settings.cycleLength
-        let avgPeriod = settings.periodDuration
-        let luteal = 13
+        let model = predictionModel(referenceDate: today, settings: settings, records: records)
+        let avgCycle = model.effectiveCycleLength
+        let avgPeriod = model.effectivePeriodDuration
+        let luteal = 14
         let follicular = max(1, avgCycle - avgPeriod - luteal)
 
-        let statusSnapshot = status(for: today, settings: settings)
+        let statusSnapshot = status(for: today, settings: settings, records: records)
         let daysUntilFertile: Int
         let nextFertileStart: Date
         let nextFertileEnd: Date
+        let ovulationDate: Date
 
         if statusSnapshot.isCurrentlyInFertileWindow {
             daysUntilFertile = 0
             nextFertileStart = statusSnapshot.currentFertileStart
             nextFertileEnd = statusSnapshot.currentFertileEnd
+            ovulationDate = statusSnapshot.estimatedOvulationDate
         } else if today < statusSnapshot.currentFertileStart {
             daysUntilFertile = calendar.dateComponents([.day], from: today, to: statusSnapshot.currentFertileStart).day ?? 0
             nextFertileStart = statusSnapshot.currentFertileStart
             nextFertileEnd = statusSnapshot.currentFertileEnd
+            ovulationDate = statusSnapshot.estimatedOvulationDate
         } else {
             nextFertileStart = calendar.date(byAdding: .day, value: avgCycle, to: statusSnapshot.currentFertileStart) ?? statusSnapshot.currentFertileStart
             nextFertileEnd = calendar.date(byAdding: .day, value: avgCycle, to: statusSnapshot.currentFertileEnd) ?? statusSnapshot.currentFertileEnd
+            ovulationDate = calendar.date(byAdding: .day, value: avgCycle, to: statusSnapshot.estimatedOvulationDate) ?? statusSnapshot.estimatedOvulationDate
             daysUntilFertile = max(0, calendar.dateComponents([.day], from: today, to: nextFertileStart).day ?? 0)
         }
 
@@ -238,15 +365,19 @@ struct CycleEngine {
             averagePeriodDuration: avgPeriod,
             follicularDuration: follicular,
             lutealDuration: luteal,
-            cyclesTracked: cyclesTracked,
+            cyclesTracked: model.completedCyclesCount > 0 ? model.completedCyclesCount : nil,
             trackingSince: trackingStartDate,
-            hasEnoughCyclesForPredictions: completedCycles >= 3,
+            hasEnoughCyclesForPredictions: model.completedCyclesCount >= 3,
+            isIrregularCycle: model.isIrregular,
+            minCycleLength: model.minCycleLength,
+            maxCycleLength: model.maxCycleLength,
             daysUntilNextPeriod: statusSnapshot.daysUntilNextPeriod,
             nextPeriodStart: statusSnapshot.nextPeriodStartDate,
             nextPeriodEnd: statusSnapshot.nextPeriodEndDate,
             daysUntilNextFertile: daysUntilFertile,
             nextFertileStart: nextFertileStart,
             nextFertileEnd: nextFertileEnd,
+            estimatedOvulationDate: ovulationDate,
             mostCommonFlow: mostCommonFlow,
             heavyFlowDays: heavyFlowDays,
             extraHeavyFlowDays: extraHeavyFlowDays,

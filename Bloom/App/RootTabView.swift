@@ -7,6 +7,7 @@ enum BloomTab: Hashable {
 }
 
 struct RootTabView: View {
+    @Environment(CycleStore.self) private var store
     @State private var selectedTab: BloomTab = .today
 
     var body: some View {
@@ -23,16 +24,17 @@ struct RootTabView: View {
     }
 
     private var tabViewContent: some View {
-        TabView(selection: $selectedTab) {
-            Tab("Today", systemImage: "house.fill", value: BloomTab.today) {
+        let lang = store.language
+        return TabView(selection: $selectedTab) {
+            Tab(L10n.t("Today", fr: "Aujourd’hui", lang: lang), systemImage: "house.fill", value: BloomTab.today) {
                 TodayView()
             }
 
-            Tab("Calendar", systemImage: "calendar", value: BloomTab.calendar) {
+            Tab(L10n.t("Calendar", fr: "Calendrier", lang: lang), systemImage: "calendar", value: BloomTab.calendar) {
                 CalendarView()
             }
 
-            Tab("Analytics", systemImage: "chart.line.uptrend.xyaxis", value: BloomTab.analytics) {
+            Tab(L10n.t("Analytics", fr: "Analyses", lang: lang), systemImage: "chart.line.uptrend.xyaxis", value: BloomTab.analytics) {
                 AnalyticsView()
             }
         }

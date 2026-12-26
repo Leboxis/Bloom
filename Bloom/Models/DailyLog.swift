@@ -108,9 +108,9 @@ struct CycleSettings: Codable, Equatable, Sendable {
             isDarkMode: false,
             hapticsEnabled: true,
             faceIDEnabled: true,
-            calendarStyle: .BloomNative,
-            languageName: "English",
-            activeProfileName: "Personal"
+            calendarStyle: .bloomNative,
+            languageName: "Français",
+            activeProfileName: "Personnel"
         )
     }
 }

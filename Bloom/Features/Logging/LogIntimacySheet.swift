@@ -14,25 +14,30 @@ struct LogIntimacySheet: View {
         self.targetDate = targetDate
     }
 
+    private var lang: AppLanguage { store.language }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
-                    CircularActionButton(systemImage: "xmark", accessibilityLabel: "Close") {
+                    CircularActionButton(
+                        systemImage: "xmark",
+                        accessibilityLabel: L10n.t("Close", fr: "Fermer", lang: lang)
+                    ) {
                         dismiss()
                     }
                     Spacer()
                 }
                 .padding(.top, 8)
 
-                Text("Log Intimacy")
+                Text(L10n.t("Log Intimacy", fr: "Enregistrer l’intimité", lang: lang))
                     .font(BloomTypography.sheetTitle)
                     .foregroundStyle(BloomColors.textPrimary)
 
                 VStack(spacing: 10) {
                     ForEach(IntimacyProtection.allCases) { option in
                         BloomRadioRow(
-                            title: option.title,
+                            title: option.localizedTitle(lang: lang),
                             isSelected: selectedProtection == option,
                             accentColor: BloomColors.accentIntimacy
                         ) {
@@ -43,12 +48,12 @@ struct LogIntimacySheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Was it painful? (Optional)")
+                    Text(L10n.t("Was it painful? (Optional)", fr: "Était-ce douloureux ? (facultatif)", lang: lang))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(BloomColors.textSecondary)
 
                     BloomRadioRow(
-                        title: "Experienced Pain",
+                        title: L10n.t("Experienced Pain", fr: "Douleur ressentie", lang: lang),
                         isSelected: experiencedPain,
                         accentColor: BloomColors.accentIntimacy
                     ) {
@@ -59,11 +64,15 @@ struct LogIntimacySheet: View {
                 .padding(.top, 4)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Notes (Optional)")
+                    Text(L10n.t("Notes (Optional)", fr: "Notes (facultatif)", lang: lang))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(BloomColors.textSecondary)
 
-                    BloomNoteEditor(placeholder: "Add any notes...", text: $notes, height: 100)
+                    BloomNoteEditor(
+                        placeholder: L10n.t("Add any notes...", fr: "Ajouter une note...", lang: lang),
+                        text: $notes,
+                        height: 100
+                    )
                 }
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
@@ -71,7 +80,10 @@ struct LogIntimacySheet: View {
         }
         .background(BloomColors.bgCanvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) {
-            PrimaryCTAButton(title: "Save", isDisabled: selectedProtection == nil) {
+            PrimaryCTAButton(
+                title: L10n.t("Save", fr: "Enregistrer", lang: lang),
+                isDisabled: selectedProtection == nil
+            ) {
                 guard let protection = selectedProtection else { return }
                 store.logIntimacy(
                     on: targetDate,
