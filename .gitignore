@@ -1,0 +1,16 @@
+# Xcode & build artifacts
+*.xcodeproj/
+*.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+build/
+DerivedData/
+Payload/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# macOS / IDE
+.DS_Store
+xcuserdata/
+*.xcuserstate
+.swiftpm/

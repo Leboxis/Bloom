@@ -1,0 +1,31 @@
+{
+  "name": "Bloom",
+  "identifier": "app.bloom.altstore.source",
+  "subtitle": "Private, 100% on-device cycle tracking for iOS.",
+  "description": "Official AltStore source for Bloom — an organic, privacy-first cycle tracker built 100% in SwiftUI with zero cloud dependencies.",
+  "website": "https://github.com/Leboxis/Bloom",
+  "sourceURL": "https://raw.githubusercontent.com/Leboxis/Bloom/main/source.json",
+  "tintColor": "#7D3B54",
+  "featuredApps": [
+    "app.bloom.ios"
+  ],
+  "apps": [
+    {
+      "name": "Bloom",
+      "bundleIdentifier": "app.bloom.ios",
+      "developerName": "Leboxis",
+      "subtitle": "Private on-device cycle tracker",
+      "localizedDescription": "Bloom is a calm, private cycle tracker built 100% in SwiftUI. Track periods, intimacy, symptoms, and notes completely offline with optional Face ID lock, dual calendar styles, and personal cycle analytics.",
+      "tintColor": "#7D3B54",
+      "category": "lifestyle",
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSFaceIDUsageDescription": "Bloom uses Face ID to keep your private cycle records locked on this device."
+        }
+      }
+    }
+  ],
+  "news": []
+}

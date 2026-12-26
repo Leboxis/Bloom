@@ -1,0 +1,118 @@
+name: Build & Publish AltStore Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "source.json"
+      - "README.md"
+      - "AGENTS.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Compute version and changelog
+        id: meta
+        run: |
+          VERSION="1.0.${{ github.run_number }}"
+          BUILD_NUMBER="${{ github.run_number }}"
+          TAG="v${VERSION}"
+
+          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          if [ -n "$LAST_TAG" ]; then
+            CHANGELOG=$(git log "${LAST_TAG}..HEAD" --pretty=format:"- %s" --no-merges | grep -v "\[skip ci\]" || true)
+          else
+            CHANGELOG=$(git log -n 10 --pretty=format:"- %s" --no-merges | grep -v "\[skip ci\]" || true)
+          fi
+
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG="- Automated release ${VERSION}"
+          fi
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "build=${BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          {
+            echo "changelog<<EOF"
+            echo "${CHANGELOG}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project Bloom.xcodeproj \
+            -scheme Bloom \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            MARKETING_VERSION="${{ steps.meta.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.meta.outputs.build }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Bloom.ipa
+        id: package
+        run: |
+          rm -rf Payload Bloom.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Bloom.app Payload/Bloom.app
+          zip -qry Bloom.ipa Payload
+          IPA_SIZE=$(stat -f%z Bloom.ipa)
+          echo "size=${IPA_SIZE}" >> "$GITHUB_OUTPUT"
+          echo "Packaged Bloom.ipa (${IPA_SIZE} bytes)"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.meta.outputs.tag }}" \
+            Bloom.ipa \
+            --title "Bloom ${{ steps.meta.outputs.version }}" \
+            --notes "${{ steps.meta.outputs.changelog }}"
+
+      - name: Update AltStore source.json
+        run: |
+          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/Bloom.ipa"
+          python3 .github/scripts/update_altstore_source.py \
+            --source source.json \
+            --version "${{ steps.meta.outputs.version }}" \
+            --build "${{ steps.meta.outputs.build }}" \
+            --download-url "${DOWNLOAD_URL}" \
+            --size "${{ steps.package.outputs.size }}" \
+            --changelog "${{ steps.meta.outputs.changelog }}" \
+            --min-os "18.0"
+
+      - name: Commit and push updated source.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          git add source.json
+          git commit -m "chore(altstore): update source.json for v${{ steps.meta.outputs.version }} [skip ci]"
+          git push origin main
