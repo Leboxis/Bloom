@@ -1,39 +1,39 @@
-﻿import SwiftUI
+import SwiftUI
 
 enum BloomTypography {
-    static let heroPhase = Font.system(size: 38, weight: .regular, design: .serif).italic()
-    static let sheetTitle = Font.system(size: 28, weight: .bold, design: .default)
-    static let analyticsTitle = Font.system(size: 24, weight: .bold, design: .default)
-    static let screenHeader = Font.system(size: 22, weight: .semibold, design: .default)
-    static let modalHeader = Font.system(size: 22, weight: .bold, design: .default)
-    static let monthTitle = Font.system(size: 20, weight: .bold, design: .default)
-    static let sectionTitle = Font.system(size: 18, weight: .semibold, design: .default)
-    static let navTitle = Font.system(size: 17, weight: .semibold, design: .default)
-    static let bodyLarge = Font.system(size: 16, weight: .regular, design: .default)
-    static let bodyMedium = Font.system(size: 15, weight: .regular, design: .default)
-    static let bodySmall = Font.system(size: 14, weight: .regular, design: .default)
-    static let caption = Font.system(size: 13, weight: .regular, design: .default)
-    static let micro = Font.system(size: 12, weight: .regular, design: .default)
-    static let overline = Font.system(size: 11, weight: .medium, design: .default)
+    static let heroPhase = AppTheme.Typography.heroTitle
+    static let sheetTitle = AppTheme.Typography.sheetTitle
+    static let analyticsTitle = AppTheme.Typography.screenTitle
+    static let screenHeader = AppTheme.Typography.screenTitle
+    static let modalHeader = AppTheme.Typography.sectionTitle
+    static let monthTitle = AppTheme.Typography.sectionTitle
+    static let sectionTitle = AppTheme.Typography.sectionTitle
+    static let navTitle = AppTheme.Typography.headline
+    static let bodyLarge = AppTheme.Typography.bodyLarge
+    static let bodyMedium = AppTheme.Typography.bodyMedium
+    static let bodySmall = AppTheme.Typography.bodySmall
+    static let caption = AppTheme.Typography.caption
+    static let micro = AppTheme.Typography.micro
+    static let overline = AppTheme.Typography.overline
 
-    static let donutNumber = Font.system(size: 34, weight: .bold, design: .default)
-    static let kpiLarge = Font.system(size: 26, weight: .bold, design: .default)
-    static let kpiMedium = Font.system(size: 22, weight: .bold, design: .default)
+    static let donutNumber = AppTheme.Typography.heroNumber
+    static let kpiLarge = AppTheme.Typography.kpiNumber
+    static let kpiMedium = AppTheme.Typography.sectionTitle
 }
 
 enum BloomGeometry {
-    static let heroRadius: CGFloat = 22
-    static let cardRadius: CGFloat = 18
-    static let analyticsCardRadius: CGFloat = 20
-    static let ctaRadius: CGFloat = 16
-    static let rowRadius: CGFloat = 14
-    static let chipRadius: CGFloat = 12
-    static let badgeRadius: CGFloat = 8
+    static let heroRadius: CGFloat = AppTheme.Radii.hero
+    static let cardRadius: CGFloat = AppTheme.Radii.card
+    static let analyticsCardRadius: CGFloat = AppTheme.Radii.card
+    static let ctaRadius: CGFloat = AppTheme.Radii.control
+    static let rowRadius: CGFloat = AppTheme.Radii.control
+    static let chipRadius: CGFloat = AppTheme.Radii.chip
+    static let badgeRadius: CGFloat = AppTheme.Radii.badge
 
-    static let headerButtonSize: CGFloat = 38
-    static let settingsBadgeSize: CGFloat = 32
-    static let ctaHeight: CGFloat = 52
-    static let radioRowHeight: CGFloat = 54
+    static let headerButtonSize: CGFloat = 40
+    static let settingsBadgeSize: CGFloat = 34
+    static let ctaHeight: CGFloat = 54
+    static let radioRowHeight: CGFloat = 56
     static let symptomChipHeight: CGFloat = 46
     static let horizontalPadding: CGFloat = 20
 }

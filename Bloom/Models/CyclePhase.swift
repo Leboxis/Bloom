@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 enum CyclePhase: String, CaseIterable, Codable, Identifiable, Sendable {
     case bleed
@@ -44,12 +44,11 @@ enum CyclePhase: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     var accentColor: Color {
-        switch self {
-        case .bleed: return BloomColors.accentBleed
-        case .follicular: return BloomColors.accentFertile
-        case .fertileWindow: return BloomColors.accentIntimacy
-        case .luteal: return BloomColors.accentLuteal
-        }
+        AppTheme.Gradients.phaseAccent(for: self)
+    }
+
+    var inkColor: Color {
+        AppTheme.Gradients.phaseInk(for: self)
     }
 
     func localizedGuideDescription(lang: AppLanguage) -> String {

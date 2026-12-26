@@ -1,9 +1,11 @@
-﻿import SwiftUI
+import SwiftUI
 
 struct TodayView: View {
     @Environment(CycleStore.self) private var store
 
     @State private var activeSheet: TodaySheet?
+    @State private var selectionFeedbackCount = 0
+    @State private var logActionFeedbackCount = 0
 
     enum TodaySheet: Identifiable {
         case aboutCycle
@@ -19,8 +21,8 @@ struct TodayView: View {
     }
 
     private let logGridColumns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14)
     ]
 
     private var lang: AppLanguage { store.language }
@@ -29,7 +31,7 @@ struct TodayView: View {
         let status = store.currentStatus
 
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 20) {
                 headerSection
 
                 if status.isPredictionAvailable {
@@ -46,10 +48,19 @@ struct TodayView: View {
                 logSection
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
-            .padding(.top, 12)
-            .padding(.bottom, 32)
+            .padding(.top, 14)
+            .padding(.bottom, 36)
         }
-        .bloomCanvasBackground()
+        .scrollIndicators(.hidden)
+        .bloomCanvasBackground(accentPhase: status.isPredictionAvailable ? status.currentPhase : nil)
+        .animation(AppTheme.Motion.gentleSpring, value: status.currentPhase)
+        .animation(AppTheme.Motion.gentleSpring, value: status.cycleDay)
+        .sensoryFeedback(.selection, trigger: selectionFeedbackCount) { _, _ in
+            store.settings.hapticsEnabled
+        }
+        .sensoryFeedback(.impact(weight: .soft), trigger: logActionFeedbackCount) { _, _ in
+            store.settings.hapticsEnabled
+        }
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
             case .aboutCycle:
@@ -75,18 +86,19 @@ struct TodayView: View {
     // MARK: - Header
 
     private var headerSection: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(L10n.t("Today", fr: "Aujourd’hui", lang: lang))
-                    .font(BloomTypography.caption)
-                    .foregroundStyle(BloomColors.textSecondary)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(Color.bloomTextSecondary)
 
                 Text(L10n.formatToday(store.today, lang: lang))
-                    .font(BloomTypography.screenHeader)
-                    .foregroundStyle(BloomColors.textPrimary)
+                    .font(AppTheme.Typography.screenTitle)
+                    .foregroundStyle(Color.bloomTextPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             HStack(spacing: 10) {
                 CircularActionButton(
@@ -103,64 +115,94 @@ struct TodayView: View {
                 }
             }
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, 2)
     }
 
     // MARK: - Current Phase Hero Card
 
     private func currentPhaseCard(status: CycleStatusSnapshot) -> some View {
-        ZStack(alignment: .topTrailing) {
-            VStack(spacing: 8) {
+        let phaseAccent = AppTheme.Gradients.phaseAccent(for: status.currentPhase)
+        let phaseInk = AppTheme.Gradients.phaseInk(for: status.currentPhase)
+
+        return ZStack(alignment: .topTrailing) {
+            VStack(spacing: 16) {
                 Text(L10n.t("CURRENT PHASE", fr: "PHASE ACTUELLE", lang: lang))
-                    .font(BloomTypography.overline)
-                    .tracking(1.2)
-                    .foregroundStyle(BloomColors.textSecondary)
+                    .font(AppTheme.Typography.overline)
+                    .tracking(1.4)
+                    .foregroundStyle(Color.bloomTextSecondary)
 
-                Text(status.currentPhase.localizedShortName(lang: lang))
-                    .font(BloomTypography.heroPhase)
-                    .foregroundStyle(BloomColors.textPrimary)
-
-                Text(L10n.t(
-                    "Day \(status.cycleDay) of \(status.cycleLength)",
-                    fr: "Jour \(status.cycleDay) sur \(status.cycleLength)",
+                CycleProgressRing(
+                    cycleDay: status.cycleDay,
+                    cycleLength: status.cycleLength,
+                    phase: status.currentPhase,
                     lang: lang
-                ))
-                .font(BloomTypography.bodySmall)
-                .foregroundStyle(BloomColors.textSecondary)
+                )
 
-                if status.isIrregularCycle {
-                    Text(L10n.t(
-                        "Adaptive estimate",
-                        fr: "Estimation adaptée",
-                        lang: lang
-                    ))
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(BloomColors.accentLuteal)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(BloomColors.accentLuteal.opacity(0.12), in: Capsule())
-                    .padding(.top, 2)
+                VStack(spacing: 8) {
+                    Text(status.currentPhase.localizedShortName(lang: lang))
+                        .font(AppTheme.Typography.heroTitle)
+                        .foregroundStyle(Color.bloomTextPrimary)
+                        .multilineTextAlignment(.center)
+
+                    if status.daysUntilNextPeriod > 0 {
+                        Text(L10n.t(
+                            "Next period in \(status.daysUntilNextPeriod) days",
+                            fr: "Prochaines règles dans \(status.daysUntilNextPeriod) jours",
+                            lang: lang
+                        ))
+                        .font(AppTheme.Typography.bodySmall)
+                        .foregroundStyle(Color.bloomTextSecondary)
+                        .multilineTextAlignment(.center)
+                    }
+
+                    if status.isIrregularCycle {
+                        HStack(spacing: 6) {
+                            Image(systemName: "sparkles")
+                                .font(.system(.caption2, design: .rounded, weight: .semibold))
+                                .symbolRenderingMode(.hierarchical)
+
+                            Text(L10n.t(
+                                "Adaptive estimate",
+                                fr: "Estimation adaptée",
+                                lang: lang
+                            ))
+                            .font(AppTheme.Typography.micro)
+                        }
+                        .foregroundStyle(phaseInk)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(phaseAccent.opacity(0.18), in: Capsule())
+                        .padding(.top, 2)
+                    }
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 28)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 20)
+            .background(
+                RoundedRectangle(cornerRadius: AppTheme.Radii.hero, style: .continuous)
+                    .fill(AppTheme.Gradients.phaseSoftGradient(for: status.currentPhase))
+            )
 
             Button {
+                selectionFeedbackCount += 1
                 activeSheet = .aboutCycle
             } label: {
                 Image(systemName: "info.circle")
-                    .font(.system(size: 18))
-                    .foregroundStyle(BloomColors.textTertiary)
-                    .padding(14)
+                    .font(.system(.body, design: .rounded, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Color.bloomTextSecondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
+            .padding(6)
             .accessibilityLabel(L10n.t("About your cycle", fr: "À propos de votre cycle", lang: lang))
         }
-        .bloomCard(cornerRadius: BloomGeometry.heroRadius)
+        .feminineCardStyle(cornerRadius: AppTheme.Radii.hero, useMaterial: true)
     }
 
-    // MARK: - Next Period Card
+    // MARK: - Next Period / Fertile Window Card
 
     @ViewBuilder
     private func predictionCard(status: CycleStatusSnapshot) -> some View {
@@ -172,84 +214,141 @@ struct TodayView: View {
     }
 
     private var predictionsUnavailableCard: some View {
-        HStack {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(Color.bloomLavender.opacity(0.24))
+                    .frame(width: 40, height: 40)
+
+                Image(systemName: "moon.stars.fill")
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Color.bloomLavenderInk)
+            }
+            .accessibilityHidden(true)
+
             Text(L10n.t("Predictions paused", fr: "Prédictions en pause", lang: lang))
-                .font(BloomTypography.bodyLarge)
-                .foregroundStyle(BloomColors.textPrimary)
+                .font(AppTheme.Typography.bodyLarge)
+                .foregroundStyle(Color.bloomTextPrimary)
+
             Spacer()
+
             InfoButton(content: EvidenceTopic.context.content(lang: lang))
         }
-        .padding(18)
-        .bloomCard(cornerRadius: BloomGeometry.cardRadius)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .feminineCardStyle(cornerRadius: AppTheme.Radii.card)
     }
 
     private func fertileWindowCard(status: CycleStatusSnapshot) -> some View {
         ZStack(alignment: .topTrailing) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("ESTIMATED OVULATION", fr: "OVULATION ESTIMÉE", lang: lang))
-                    .font(BloomTypography.overline)
-                    .tracking(1.2)
-                    .foregroundStyle(BloomColors.textSecondary)
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(Color.bloomLavender.opacity(0.26))
+                        .frame(width: 44, height: 44)
 
-                Text(L10n.formatDayMonth(status.estimatedOvulationDate, lang: lang))
-                    .font(BloomTypography.bodyLarge)
-                    .foregroundStyle(BloomColors.textPrimary)
+                    Image(systemName: "sparkles")
+                        .font(.system(.body, design: .rounded, weight: .semibold))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.bloomLavenderInk)
+                }
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.t("ESTIMATED OVULATION", fr: "OVULATION ESTIMÉE", lang: lang))
+                        .font(AppTheme.Typography.overline)
+                        .tracking(1.2)
+                        .foregroundStyle(Color.bloomTextSecondary)
+
+                    Text(L10n.formatDayMonth(status.estimatedOvulationDate, lang: lang))
+                        .font(AppTheme.Typography.sectionTitle)
+                        .foregroundStyle(Color.bloomTextPrimary)
+                }
+
+                Spacer(minLength: 28)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
+            .padding(20)
 
             InfoButton(content: EvidenceTopic.conception.content(lang: lang))
+                .padding(4)
         }
-        .bloomCard(cornerRadius: BloomGeometry.cardRadius)
+        .feminineCardStyle(cornerRadius: AppTheme.Radii.card)
     }
 
     private func nextPeriodCard(status: CycleStatusSnapshot) -> some View {
         ZStack(alignment: .topTrailing) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("NEXT PERIOD", fr: "PROCHAINES RÈGLES", lang: lang))
-                    .font(BloomTypography.overline)
-                    .tracking(1.2)
-                    .foregroundStyle(BloomColors.textSecondary)
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(Color.bloomRaspberry.opacity(0.14))
+                        .frame(width: 44, height: 44)
 
-                Text(L10n.formatDayMonth(status.nextPeriodStartDate, lang: lang))
-                    .font(BloomTypography.bodyLarge)
-                    .foregroundStyle(BloomColors.textPrimary)
+                    Image(systemName: "drop.fill")
+                        .font(.system(.body, design: .rounded, weight: .semibold))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.bloomRaspberry)
+                }
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.t("NEXT PERIOD", fr: "PROCHAINES RÈGLES", lang: lang))
+                        .font(AppTheme.Typography.overline)
+                        .tracking(1.2)
+                        .foregroundStyle(Color.bloomTextSecondary)
+
+                    Text(L10n.formatDayMonth(status.nextPeriodStartDate, lang: lang))
+                        .font(AppTheme.Typography.sectionTitle)
+                        .foregroundStyle(Color.bloomTextPrimary)
+                }
+
+                Spacer(minLength: 28)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
+            .padding(20)
 
             InfoButton(content: EvidenceTopic.prediction.content(lang: lang))
+                .padding(4)
         }
-        .bloomCard(cornerRadius: BloomGeometry.cardRadius)
+        .feminineCardStyle(cornerRadius: AppTheme.Radii.card)
     }
 
     // MARK: - Privacy Banner
 
     private var privacyBanner: some View {
         Button {
+            selectionFeedbackCount += 1
             activeSheet = .privacyInfo
         } label: {
             HStack(spacing: 14) {
-                PrivacyHexagonIcon(size: 24, color: BloomColors.accentInfo)
+                ZStack {
+                    Circle()
+                        .fill(Color.bloomSage.opacity(0.24))
+                        .frame(width: 40, height: 40)
+
+                    PrivacyHexagonIcon(size: 20, color: Color.bloomSageInk)
+                }
 
                 Text(L10n.t(
                     "Your data never leaves this device",
                     fr: "Vos données ne quittent jamais cet appareil",
                     lang: lang
                 ))
-                .font(BloomTypography.bodyMedium)
-                .foregroundStyle(BloomColors.textSecondary)
-                .lineLimit(2)
+                .font(AppTheme.Typography.bodySmall)
+                .foregroundStyle(Color.bloomTextSecondary)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(BloomColors.textTertiary)
+                    .font(.system(.caption, design: .rounded, weight: .semibold))
+                    .foregroundStyle(Color.bloomTextTertiary)
             }
-            .padding(16)
-            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .feminineCardStyle(cornerRadius: AppTheme.Radii.card, useMaterial: true)
         }
         .buttonStyle(.plain)
     }
@@ -257,17 +356,18 @@ struct TodayView: View {
     // MARK: - Log 2x2 Grid
 
     private var logSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             Text(L10n.t("Log", fr: "Enregistrer", lang: lang))
-                .font(BloomTypography.sectionTitle)
-                .foregroundStyle(BloomColors.textPrimary)
+                .font(AppTheme.Typography.sectionTitle)
+                .foregroundStyle(Color.bloomTextPrimary)
                 .padding(.top, 4)
 
-            LazyVGrid(columns: logGridColumns, spacing: 12) {
+            LazyVGrid(columns: logGridColumns, spacing: 14) {
                 logTile(
                     title: L10n.t("Period", fr: "Règles", lang: lang),
                     systemImage: "drop.fill",
-                    accent: BloomColors.accentBleed
+                    tint: .bloomRaspberry,
+                    ink: .bloomRaspberry
                 ) {
                     activeSheet = .logPeriod
                 }
@@ -275,7 +375,8 @@ struct TodayView: View {
                 logTile(
                     title: L10n.t("Intimacy", fr: "Intimité", lang: lang),
                     systemImage: "heart.fill",
-                    accent: BloomColors.accentIntimacy
+                    tint: .bloomPeach,
+                    ink: .bloomPeachInk
                 ) {
                     activeSheet = .logIntimacy
                 }
@@ -283,7 +384,8 @@ struct TodayView: View {
                 logTile(
                     title: L10n.t("Symptom", fr: "Symptômes", lang: lang),
                     systemImage: "list.clipboard.fill",
-                    accent: BloomColors.accentInfo
+                    tint: .bloomLavender,
+                    ink: .bloomLavenderInk
                 ) {
                     activeSheet = .logSymptoms
                 }
@@ -291,7 +393,8 @@ struct TodayView: View {
                 logTile(
                     title: L10n.t("Note", fr: "Note", lang: lang),
                     systemImage: "doc.text.fill",
-                    accent: BloomColors.accentNote
+                    tint: .bloomSage,
+                    ink: .bloomSageInk
                 ) {
                     activeSheet = .logNote
                 }
@@ -302,44 +405,48 @@ struct TodayView: View {
     private func logTile(
         title: String,
         systemImage: String,
-        accent: Color,
+        tint: Color,
+        ink: Color,
         action: @escaping () -> Void
     ) -> some View {
         Button {
-            HapticManager.impact(.light, enabled: store.settings.hapticsEnabled)
-            action()
+            logActionFeedbackCount += 1
+            withAnimation(AppTheme.Motion.gentleSpring) {
+                action()
+            }
         } label: {
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 18) {
                 ZStack {
                     Circle()
-                        .fill(accent.opacity(0.12))
-                        .frame(width: 36, height: 36)
+                        .fill(tint.opacity(0.22))
+                        .frame(width: 42, height: 42)
 
                     Image(systemName: systemImage)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(accent)
+                        .font(.system(.body, design: .rounded, weight: .semibold))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(ink)
                 }
 
-                Spacer()
-
-                HStack {
+                HStack(alignment: .center, spacing: 6) {
                     Text(title)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(BloomColors.textPrimary)
-                    Spacer()
+                        .font(AppTheme.Typography.bodyMedium)
+                        .foregroundStyle(Color.bloomTextPrimary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    Spacer(minLength: 4)
+
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(BloomColors.textTertiary)
+                        .font(.system(.caption2, design: .rounded, weight: .bold))
+                        .foregroundStyle(Color.bloomTextTertiary)
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity)
-            .frame(height: 112)
-            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
+            .padding(18)
+            .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
+            .feminineCardStyle(cornerRadius: AppTheme.Radii.tile)
         }
         .buttonStyle(.plain)
     }
-
 }
 
 struct PrivacyDetailsSheet: View {
@@ -348,22 +455,29 @@ struct PrivacyDetailsSheet: View {
 
     var body: some View {
         let lang = store.language
-        VStack(spacing: 20) {
+        VStack(spacing: 22) {
             Spacer()
 
-            PrivacyHexagonIcon(size: 48, color: BloomColors.accentInfo)
+            ZStack {
+                Circle()
+                    .fill(Color.bloomSage.opacity(0.24))
+                    .frame(width: 84, height: 84)
+
+                PrivacyHexagonIcon(size: 44, color: Color.bloomSageInk)
+            }
 
             Text(L10n.t("Private by Design", fr: "Confidentiel par conception", lang: lang))
-                .font(BloomTypography.modalHeader)
-                .foregroundStyle(BloomColors.textPrimary)
+                .font(AppTheme.Typography.sheetTitle)
+                .foregroundStyle(Color.bloomTextPrimary)
+                .multilineTextAlignment(.center)
 
             Text(L10n.t(
                 "Your entries stay encrypted on this device. No account, cloud sync or third-party analytics.",
                 fr: "Vos saisies restent chiffrées sur cet appareil. Sans compte, synchronisation cloud ni traceur tiers.",
                 lang: lang
             ))
-            .font(BloomTypography.bodySmall)
-            .foregroundStyle(BloomColors.textSecondary)
+            .font(AppTheme.Typography.bodySmall)
+            .foregroundStyle(Color.bloomTextSecondary)
             .multilineTextAlignment(.center)
             .lineSpacing(4)
             .frame(maxWidth: 310)
@@ -375,7 +489,7 @@ struct PrivacyDetailsSheet: View {
             }
         }
         .padding(.horizontal, BloomGeometry.horizontalPadding)
-        .padding(.vertical, 20)
+        .padding(.vertical, 24)
         .bloomCanvasBackground()
     }
 }

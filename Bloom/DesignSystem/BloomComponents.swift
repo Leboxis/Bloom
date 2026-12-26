@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 import UIKit
 
 @MainActor
@@ -22,68 +22,91 @@ enum HapticManager {
     }
 }
 
-/// Circular 38x38 header button used across Today, Sheets, and Settings.
+/// Circular header button used across Today, Sheets, and Settings.
 struct CircularActionButton: View {
     let systemImage: String
     let accessibilityLabel: String
     let action: () -> Void
 
+    @State private var tapCount = 0
+
     var body: some View {
-        Button(action: action) {
+        Button {
+            tapCount += 1
+            action()
+        } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(BloomColors.textPrimary)
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Color.bloomTextPrimary)
                 .frame(width: BloomGeometry.headerButtonSize, height: BloomGeometry.headerButtonSize)
-                .background(BloomColors.bgCardSecondary, in: Circle())
+                .background(.ultraThinMaterial, in: Circle())
                 .overlay(
                     Circle()
-                        .stroke(BloomColors.borderSubtle, lineWidth: 1)
+                        .strokeBorder(Color.bloomRoseBorder.opacity(0.65), lineWidth: 1)
                 )
+                .shadow(color: Color.bloomRoseShadow.opacity(0.10), radius: 10, x: 0, y: 4)
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: tapCount)
         .accessibilityLabel(accessibilityLabel)
     }
 }
 
-/// Primary full-width 52pt CTA button anchored at the bottom of sheets and forms.
+/// Primary full-width CTA button anchored at the bottom of sheets and forms.
 struct PrimaryCTAButton: View {
     let title: String
     var isDisabled: Bool = false
     let action: () -> Void
 
+    @State private var tapCount = 0
+
     var body: some View {
-        Button(action: action) {
+        Button {
+            tapCount += 1
+            action()
+        } label: {
             Text(title)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(isDisabled ? BloomColors.textTertiary : BloomColors.ctaForeground)
+                .font(AppTheme.Typography.headline)
+                .foregroundStyle(isDisabled ? Color.bloomTextTertiary : BloomColors.ctaForeground)
                 .frame(maxWidth: .infinity)
-                .frame(height: BloomGeometry.ctaHeight)
-                .background(
-                    isDisabled ? BloomColors.bgCardSecondary : BloomColors.textPrimary,
-                    in: RoundedRectangle(cornerRadius: BloomGeometry.ctaRadius, style: .continuous)
+                .frame(minHeight: BloomGeometry.ctaHeight)
+                .padding(.horizontal, 16)
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: BloomGeometry.ctaRadius, style: .continuous)
+                    if isDisabled {
+                        shape.fill(Color.bloomCardSurfaceSecondary)
+                    } else {
+                        shape.fill(AppTheme.Gradients.primaryCTA)
+                    }
+                }
+                .shadow(
+                    color: isDisabled ? .clear : Color.bloomRaspberry.opacity(0.26),
+                    radius: 14,
+                    x: 0,
+                    y: 6
                 )
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)
+        .sensoryFeedback(.impact(weight: .soft), trigger: tapCount)
     }
 }
 
-/// Reusable card surface modifier matching Bloom's warm paper / soft charcoal elevation.
+/// Reusable card surface modifier delegating to AppTheme's feminine card style.
 struct BloomCardModifier: ViewModifier {
     var cornerRadius: CGFloat = BloomGeometry.cardRadius
     var fill: Color = BloomColors.bgCard
     var showBorder: Bool = true
+    var useMaterial: Bool = false
 
     func body(content: Content) -> some View {
-        content
-            .background(
-                fill,
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(showBorder ? BloomColors.borderSubtle : Color.clear, lineWidth: 1)
-            )
+        content.feminineCardStyle(
+            cornerRadius: cornerRadius,
+            useMaterial: useMaterial,
+            fill: fill,
+            showBorder: showBorder
+        )
     }
 }
 
@@ -91,9 +114,17 @@ extension View {
     func bloomCard(
         cornerRadius: CGFloat = BloomGeometry.cardRadius,
         fill: Color = BloomColors.bgCard,
-        showBorder: Bool = true
+        showBorder: Bool = true,
+        useMaterial: Bool = false
     ) -> some View {
-        modifier(BloomCardModifier(cornerRadius: cornerRadius, fill: fill, showBorder: showBorder))
+        modifier(
+            BloomCardModifier(
+                cornerRadius: cornerRadius,
+                fill: fill,
+                showBorder: showBorder,
+                useMaterial: useMaterial
+            )
+        )
     }
 }
 

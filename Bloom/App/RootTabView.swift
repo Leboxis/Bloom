@@ -58,31 +58,31 @@ struct RootTabView: View {
 
                 Button {
                     guard selectedTab != tab else { return }
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
+                    withAnimation(AppTheme.Motion.gentleSpring) {
                         selectedTab = tab
                     }
-                    HapticManager.selection(enabled: store.settings.hapticsEnabled)
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.systemImage)
-                            .font(.system(size: 18, weight: isSelected ? .semibold : .medium))
+                            .font(.system(.callout, design: .rounded, weight: isSelected ? .semibold : .medium))
                             .symbolRenderingMode(.hierarchical)
 
                         Text(tab.title(lang: lang))
-                            .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+                            .font(.system(.caption2, design: .rounded, weight: isSelected ? .semibold : .medium))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(isSelected ? BloomColors.accentBleed : BloomColors.textSecondary)
+                    .foregroundStyle(isSelected ? Color.bloomRaspberry : Color.bloomTextSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
                     .contentShape(Capsule())
                     .background {
                         if isSelected {
                             Capsule()
-                                .fill(BloomColors.accentBleed.opacity(0.14))
+                                .fill(Color.bloomRaspberry.opacity(0.14))
                                 .overlay(
                                     Capsule()
-                                        .strokeBorder(Color.white.opacity(0.35), lineWidth: 0.6)
+                                        .strokeBorder(Color.bloomRoseBorder.opacity(0.7), lineWidth: 0.75)
                                 )
                                 .matchedGeometryEffect(id: "bloomActiveTabLens", in: tabNamespace)
                         }
@@ -95,6 +95,9 @@ struct RootTabView: View {
         }
         .padding(5)
         .liquidGlassFloatingCapsule()
+        .sensoryFeedback(.selection, trigger: selectedTab) { _, _ in
+            store.settings.hapticsEnabled
+        }
     }
 }
 
@@ -105,7 +108,7 @@ private extension View {
         if #available(iOS 26.0, *) {
             self
                 .glassEffect(.regular.interactive(), in: .capsule)
-                .shadow(color: Color.black.opacity(0.12), radius: 16, x: 0, y: 8)
+                .shadow(color: Color.bloomRoseShadow.opacity(0.14), radius: 18, x: 0, y: 8)
         } else {
             self.liquidGlassFallbackCapsule()
         }
@@ -122,8 +125,8 @@ private extension View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.28),
-                                Color.white.opacity(0.05),
+                                Color.bloomCardSurface.opacity(0.45),
+                                Color.bloomCardSurface.opacity(0.08),
                                 Color.clear
                             ],
                             startPoint: .top,
@@ -134,21 +137,10 @@ private extension View {
             }
             .overlay {
                 Capsule()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.55),
-                                Color.white.opacity(0.15),
-                                BloomColors.borderSubtle.opacity(0.65)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.75
-                    )
+                    .strokeBorder(Color.bloomRoseBorder.opacity(0.65), lineWidth: 1)
                     .allowsHitTesting(false)
             }
-            .shadow(color: Color.black.opacity(0.14), radius: 18, x: 0, y: 8)
-            .shadow(color: Color.black.opacity(0.06), radius: 3, x: 0, y: 1)
+            .shadow(color: Color.bloomRoseShadow.opacity(0.14), radius: 18, x: 0, y: 8)
+            .shadow(color: Color.bloomRoseShadow.opacity(0.06), radius: 4, x: 0, y: 2)
     }
 }

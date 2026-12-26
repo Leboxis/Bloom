@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension View {
-    func bloomCanvasBackground() -> some View {
-        background(BloomColors.canvasGradient.ignoresSafeArea())
+    func bloomCanvasBackground(accentPhase: CyclePhase? = nil) -> some View {
+        background(OrganicAmbientBackground(accentPhase: accentPhase))
     }
 }
