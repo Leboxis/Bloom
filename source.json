@@ -21,6 +21,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "1.0.8",
+          "buildVersion": "8",
+          "date": "2026-12-26T11:44:47Z",
+          "localizedDescription": "- fix: preserve cycle data and correct predictions",
+          "downloadURL": "https://github.com/Leboxis/Bloom/releases/download/v1.0.8/Bloom.ipa",
+          "size": 1482886,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.7",
           "buildVersion": "7",
           "date": "2026-12-26T11:21:33Z",
