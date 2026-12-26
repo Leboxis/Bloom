@@ -58,7 +58,7 @@ struct TodayView: View {
         .sensoryFeedback(.selection, trigger: selectionFeedbackCount) { _, _ in
             store.settings.hapticsEnabled
         }
-        .sensoryFeedback(.impact(weight: .soft), trigger: logActionFeedbackCount) { _, _ in
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: logActionFeedbackCount) { _, _ in
             store.settings.hapticsEnabled
         }
         .sheet(item: $activeSheet) { sheet in

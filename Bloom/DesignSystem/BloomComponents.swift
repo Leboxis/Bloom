@@ -89,7 +89,7 @@ struct PrimaryCTAButton: View {
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)
-        .sensoryFeedback(.impact(weight: .soft), trigger: tapCount)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: tapCount)
     }
 }
 
