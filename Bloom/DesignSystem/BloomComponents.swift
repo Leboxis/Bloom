@@ -1,6 +1,7 @@
 ﻿import SwiftUI
 import UIKit
 
+@MainActor
 enum HapticManager {
     static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .light, enabled: Bool) {
         guard enabled else { return }

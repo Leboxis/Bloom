@@ -10,12 +10,16 @@ struct RootTabView: View {
     @State private var selectedTab: BloomTab = .today
 
     var body: some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             tabViewContent
                 .tabBarMinimizeBehavior(.onScrollDown)
         } else {
             tabViewContent
         }
+        #else
+        tabViewContent
+        #endif
     }
 
     private var tabViewContent: some View {
