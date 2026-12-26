@@ -88,7 +88,7 @@ struct BloomCardModifier: ViewModifier {
 }
 
 extension View {
-    func BloomCard(
+    func bloomCard(
         cornerRadius: CGFloat = BloomGeometry.cardRadius,
         fill: Color = BloomColors.bgCard,
         showBorder: Bool = true
@@ -130,7 +130,7 @@ struct BloomRadioRow<Leading: View>: View {
             }
             .padding(.horizontal, 16)
             .frame(height: BloomGeometry.radioRowHeight)
-            .BloomCard(cornerRadius: BloomGeometry.rowRadius)
+            .bloomCard(cornerRadius: BloomGeometry.rowRadius)
             .overlay(
                 RoundedRectangle(cornerRadius: BloomGeometry.rowRadius, style: .continuous)
                     .stroke(isSelected ? accentColor.opacity(0.65) : Color.clear, lineWidth: 1.2)
@@ -181,7 +181,7 @@ struct BloomNoteEditor: View {
             }
         }
         .frame(height: height)
-        .BloomCard(cornerRadius: BloomGeometry.rowRadius)
+        .bloomCard(cornerRadius: BloomGeometry.rowRadius)
     }
 }
 
