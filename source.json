@@ -21,6 +21,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "1.0.16",
+          "buildVersion": "16",
+          "date": "2026-12-26T15:39:26Z",
+          "localizedDescription": "- fix(ci): use Intel macOS runner to avoid arm64 queue\n- feat: refresh symptoms, predictions and Bloom background",
+          "downloadURL": "https://github.com/Leboxis/Bloom/releases/download/v1.0.16/Bloom.ipa",
+          "size": 1691769,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.0.14",
           "buildVersion": "14",
           "date": "2026-12-26T14:16:35Z",
