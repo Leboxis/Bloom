@@ -26,7 +26,7 @@
   - Format AltStore 2.0 (`apps[0].versions` trié du plus récent au plus ancien).
 - **Workflow GitHub Actions :** `.github/workflows/release.yml`
   - **Déclencheur :** chaque `push` sur `main` (hors modifications limitées à `source.json`, `README.md`, `AGENTS.md`, et hors commits contenant `[skip ci]`), ainsi que `workflow_dispatch`.
-  - **Pipeline exécuté automatiquement sur `macos-15` :**
+  - **Pipeline exécuté automatiquement sur `macos-15-intel` :**
     1. Génère `Bloom.xcodeproj` via `xcodegen generate`.
     2. Calcule automatiquement la version `1.0.<GITHUB_RUN_NUMBER>` et extrait le changelog depuis le dernier tag Git.
     3. Compile l’application iOS non signée (`xcodebuild ... CODE_SIGNING_ALLOWED=NO`) et empaquette `Payload/Bloom.app` dans `Bloom.ipa`.
@@ -36,4 +36,4 @@
 - **Consignes pour les agents :**
   - **Ne pas éditer `apps[0].versions` à la main dans `source.json`** : laisser le workflow GitHub Actions publier et mettre à jour la liste des versions lors du push sur `main`.
   - Si une modification ne doit **pas** publier de nouvelle release AltStore (ex. documentation pure), utiliser `[skip ci]` ou ne toucher qu’aux fichiers ignorés (`README.md`, `AGENTS.md`, `source.json`).
-  - Tout changement dans `project.yml`, `Bloom/Info.plist` ou les fichiers Swift doit préserver la compilation sans signature (`CODE_SIGNING_ALLOWED=NO`) sur `macos-15`.
+  - Tout changement dans `project.yml`, `Bloom/Info.plist` ou les fichiers Swift doit préserver la compilation sans signature (`CODE_SIGNING_ALLOWED=NO`) sur `macos-15-intel`.
