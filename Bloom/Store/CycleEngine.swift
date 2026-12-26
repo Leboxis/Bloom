@@ -274,10 +274,6 @@ struct CycleEngine {
             return .loggedPeriod
         }
 
-        if day == today {
-            return .today
-        }
-
         let model = predictionModel(referenceDate: referenceDate, settings: settings, records: records)
         let anchor = model.anchorStartDate
         let cycleLength = model.effectiveCycleLength
@@ -291,7 +287,7 @@ struct CycleEngine {
             let fertileStart = max(periodDuration + 1, ovulationDay - 5 - irregularPadding)
             let fertileEnd = min(cycleLength, ovulationDay + 1 + irregularPadding)
 
-            if day > today && dayInCycle <= periodDuration {
+            if day >= today && dayInCycle <= periodDuration {
                 return .predictedPeriod
             }
 
@@ -304,7 +300,10 @@ struct CycleEngine {
             }
         }
 
-        return day > today ? .future : .normal
+        if day > today {
+            return .future
+        }
+        return day == today ? .today : .normal
     }
 
     func analytics(

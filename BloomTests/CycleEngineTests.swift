@@ -86,6 +86,38 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertEqual(luteal.currentPhase.rawValue, CyclePhase.luteal.rawValue)
     }
 
+    func testTodayPreservesCalendarPredictionState() throws {
+        let settings = settings(lastPeriodStart: try date(1))
+
+        XCTAssertEqual(
+            engine.dayState(for: try date(1), today: try date(1), settings: settings, records: [:]),
+            .predictedPeriod
+        )
+        XCTAssertEqual(
+            engine.dayState(for: try date(10), today: try date(10), settings: settings, records: [:]),
+            .today
+        )
+        XCTAssertEqual(
+            engine.dayState(for: try date(12), today: try date(12), settings: settings, records: [:]),
+            .predictedFertile
+        )
+        XCTAssertEqual(
+            engine.dayState(for: try date(17), today: try date(17), settings: settings, records: [:]),
+            .ovulation
+        )
+    }
+
+    func testLoggedPeriodKeepsPriorityOverToday() throws {
+        let day = try date(12)
+        let settings = settings(lastPeriodStart: try date(1))
+        let records = periodRecords([day])
+
+        XCTAssertEqual(
+            engine.dayState(for: day, today: day, settings: settings, records: records),
+            .loggedPeriod
+        )
+    }
+
     private func date(_ day: Int) throws -> Date {
         try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: day)))
     }

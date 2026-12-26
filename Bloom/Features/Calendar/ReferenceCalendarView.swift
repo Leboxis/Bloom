@@ -29,6 +29,8 @@ struct ReferenceCalendarView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 44) {
+                    CalendarLegendView(lang: store.language, theme: .reference)
+
                     ForEach(months) { month in
                         referenceMonthSection(month)
                             .id(month.id)
@@ -70,7 +72,9 @@ struct ReferenceCalendarView: View {
                                 records: store.records,
                                 highlightOvulation: true
                             ),
-                            record: store.record(for: date)
+                            record: store.record(for: date),
+                            isToday: store.engine.calendar.isDate(date, inSameDayAs: store.today),
+                            lang: store.language
                         )
                         .onTapGesture {
                             HapticManager.selection(enabled: store.settings.hapticsEnabled)
@@ -78,7 +82,7 @@ struct ReferenceCalendarView: View {
                         }
                     } else {
                         Color.clear
-                            .frame(height: 54)
+                            .frame(height: 56)
                     }
                 }
             }
@@ -97,6 +101,8 @@ struct ReferenceDayCellView: View {
     let date: Date
     let state: CalendarDayVisualState
     let record: DayRecord
+    let isToday: Bool
+    let lang: AppLanguage
 
     private var dayNumber: String {
         "\(Calendar.current.component(.day, from: date))"
@@ -105,42 +111,28 @@ struct ReferenceDayCellView: View {
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
-                if state == .loggedPeriod {
-                    Circle()
-                        .fill(BloomColors.ReferenceCalendar.periodCoral)
-                        .frame(width: 38, height: 38)
-                } else if state == .predictedPeriod {
-                    Circle()
-                        .stroke(
-                            BloomColors.ReferenceCalendar.periodCoral,
-                            style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])
-                        )
-                        .frame(width: 38, height: 38)
-                } else if state == .ovulation {
-                    // 16 evenly spaced round dots around a 38pt circle
-                    Circle()
-                        .stroke(
-                            BloomColors.ReferenceCalendar.fertileTeal,
-                            style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.1, 7.36])
-                        )
-                        .frame(width: 38, height: 38)
-                }
+                CalendarDaySymbolView(
+                    state: state,
+                    theme: .reference,
+                    size: 38,
+                    isToday: isToday
+                )
 
                 Text(dayNumber)
-                    .font(.system(size: 18, weight: state == .today ? .bold : .regular))
+                    .font(.system(size: 18, weight: textWeight))
                     .foregroundStyle(digitColor)
             }
-            .frame(width: 38, height: 38)
+            .frame(width: 42, height: 42)
             .overlay(alignment: .top) {
-                if state == .today {
+                if isToday {
                     Text("AUJ.")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(BloomTypography.overline)
+                        .bold()
                         .foregroundStyle(BloomColors.ReferenceCalendar.primaryText)
                         .offset(y: -15)
                 }
             }
 
-            // Indicators under date: red heart + grey dot, or single grey dot
             HStack(spacing: 3) {
                 if record.intimacy != nil {
                     Image(systemName: "heart.fill")
@@ -156,18 +148,40 @@ struct ReferenceDayCellView: View {
             .frame(height: 10)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 54)
+        .frame(height: 56)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(accessibilityText))
+        .accessibilityAddTraits(.isButton)
     }
 
     private var digitColor: Color {
         switch state {
         case .loggedPeriod:
             return Color.white
+        case .predictedPeriod:
+            return BloomColors.ReferenceCalendar.periodCoral
         case .predictedFertile, .ovulation:
             return BloomColors.ReferenceCalendar.fertileTeal
-        case .today, .normal, .future, .predictedPeriod:
+        case .today, .normal, .future:
             return BloomColors.ReferenceCalendar.primaryText
         }
+    }
+
+    private var textWeight: Font.Weight {
+        if isToday || state == .today || state == .ovulation {
+            return .bold
+        }
+        if state == .loggedPeriod || state == .predictedPeriod {
+            return .semibold
+        }
+        return .regular
+    }
+
+    private var accessibilityText: String {
+        let todayPrefix = isToday && state != .today
+            ? L10n.t("Today", fr: "Aujourd’hui", lang: lang) + ". "
+            : ""
+        return "\(todayPrefix)\(L10n.formatFullDate(date, lang: lang)). \(state.accessibilityLabel(lang: lang))"
     }
 }

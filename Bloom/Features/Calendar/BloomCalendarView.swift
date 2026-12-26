@@ -45,7 +45,7 @@ struct BloomCalendarView: View {
             }
             .background(BloomColors.bgCanvas.ignoresSafeArea())
             .overlay(alignment: .top) {
-                floatingLegendPill
+                CalendarLegendView(lang: lang, theme: .bloom)
                     .padding(.horizontal, BloomGeometry.horizontalPadding)
                     .padding(.top, 8)
             }
@@ -124,66 +124,6 @@ struct BloomCalendarView: View {
         .bloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCard)
     }
 
-    // MARK: - Floating Translucent Legend Pill
-
-    private var floatingLegendPill: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 12) {
-                legendItem(label: L10n.t("Period", fr: "Règles", lang: lang)) {
-                    Circle()
-                        .fill(BloomColors.accentBleed)
-                        .frame(width: 8, height: 8)
-                }
-                legendItem(label: L10n.t("Fertile", fr: "Fertilité", lang: lang)) {
-                    Circle()
-                        .stroke(BloomColors.accentFertile, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
-                        .frame(width: 9, height: 9)
-                }
-                legendItem(label: L10n.t("Ovulation", fr: "Ovulation", lang: lang)) {
-                    Circle()
-                        .stroke(BloomColors.accentInfo, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [0.1, 3.2]))
-                        .frame(width: 10, height: 10)
-                }
-            }
-            HStack(spacing: 12) {
-                legendItem(label: L10n.t("Predicted", fr: "Prévues", lang: lang)) {
-                    Circle()
-                        .stroke(BloomColors.accentBleed, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
-                        .frame(width: 9, height: 9)
-                }
-                legendItem(label: L10n.t("Logged", fr: "Noté", lang: lang)) {
-                    Circle()
-                        .fill(BloomColors.textPrimary)
-                        .frame(width: 7, height: 7)
-                }
-                legendItem(label: L10n.t("Intimacy", fr: "Intimité", lang: lang)) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 8))
-                        .foregroundStyle(BloomColors.accentIntimacy)
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(BloomColors.borderSubtle, lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
-    }
-
-    private func legendItem<Icon: View>(label: String, @ViewBuilder icon: () -> Icon) -> some View {
-        HStack(spacing: 5) {
-            icon()
-            Text(label)
-                .font(.system(size: 11.5))
-                .foregroundStyle(BloomColors.textSecondary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     // MARK: - Month Grid
 
     private func monthSection(_ month: CalendarMonthDescriptor) -> some View {
@@ -214,7 +154,9 @@ struct BloomCalendarView: View {
                                 records: store.records,
                                 highlightOvulation: true
                             ),
-                            record: store.record(for: date)
+                            record: store.record(for: date),
+                            isToday: store.engine.calendar.isDate(date, inSameDayAs: store.today),
+                            lang: lang
                         )
                         .onTapGesture {
                             HapticManager.selection(enabled: store.settings.hapticsEnabled)
@@ -222,7 +164,7 @@ struct BloomCalendarView: View {
                         }
                     } else {
                         Color.clear
-                            .frame(height: 46)
+                            .frame(height: 52)
                     }
                 }
             }
@@ -234,6 +176,8 @@ struct BloomDayCellView: View {
     let date: Date
     let state: CalendarDayVisualState
     let record: DayRecord
+    let isToday: Bool
+    let lang: AppLanguage
 
     private var dayNumber: String {
         "\(Calendar.current.component(.day, from: date))"
@@ -242,15 +186,19 @@ struct BloomDayCellView: View {
     var body: some View {
         VStack(spacing: 3) {
             ZStack {
-                backgroundRing
+                CalendarDaySymbolView(
+                    state: state,
+                    theme: .bloom,
+                    size: 34,
+                    isToday: isToday
+                )
 
                 Text(dayNumber)
                     .font(.system(size: 15, weight: textWeight))
                     .foregroundStyle(textColor)
             }
-            .frame(width: 36, height: 36)
+            .frame(width: 38, height: 38)
 
-            // Indicators below date
             HStack(spacing: 3) {
                 if record.hasNonPeriodLog && record.intimacy == nil {
                     Circle()
@@ -270,63 +218,43 @@ struct BloomDayCellView: View {
             .frame(height: 8)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 46)
+        .frame(height: 52)
         .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private var backgroundRing: some View {
-        switch state {
-        case .loggedPeriod:
-            Circle()
-                .fill(BloomColors.accentBleed)
-        case .predictedPeriod:
-            Circle()
-                .stroke(
-                    BloomColors.accentBleed,
-                    style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])
-                )
-        case .ovulation:
-            Circle()
-                .stroke(
-                    BloomColors.accentInfo,
-                    style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.1, 7.0])
-                )
-        case .predictedFertile:
-            Circle()
-                .stroke(
-                    BloomColors.accentFertile.opacity(0.75),
-                    style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])
-                )
-        case .today:
-            Circle()
-                .fill(BloomColors.textPrimary)
-        case .normal, .future:
-            Color.clear
-        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(accessibilityText))
+        .accessibilityAddTraits(.isButton)
     }
 
     private var textColor: Color {
         switch state {
         case .loggedPeriod:
             return Color.white
-        case .today:
-            return BloomColors.ctaForeground
         case .ovulation:
             return BloomColors.accentInfo
+        case .predictedPeriod:
+            return BloomColors.accentBleed
         case .future:
             return BloomColors.textTertiary
-        case .normal, .predictedPeriod, .predictedFertile:
+        case .today, .normal, .predictedFertile:
             return BloomColors.textPrimary
         }
     }
 
     private var textWeight: Font.Weight {
-        switch state {
-        case .today, .ovulation: return .semibold
-        case .loggedPeriod: return .medium
-        default: return .regular
+        if isToday || state == .today || state == .ovulation || state == .predictedPeriod {
+            return .semibold
         }
+        if state == .loggedPeriod || state == .predictedFertile {
+            return .medium
+        }
+        return .regular
+    }
+
+    private var accessibilityText: String {
+        let todayPrefix = isToday && state != .today
+            ? L10n.t("Today", fr: "Aujourd’hui", lang: lang) + ". "
+            : ""
+        return "\(todayPrefix)\(L10n.formatFullDate(date, lang: lang)). \(state.accessibilityLabel(lang: lang))"
     }
 }
 
