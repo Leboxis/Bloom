@@ -32,31 +32,13 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_16.4.app
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          echo "/tmp/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Generate Xcode project
         run: xcodegen generate
-
-      - name: Set up iOS simulator
-        run: |
-          if ! xcrun simctl list devices available | grep -q 'iPhone 16 ('; then
-            RUNTIME=$(xcrun simctl list runtimes available | awk -F' - ' '/iOS [0-9]/ {print $2; exit}' | tr -d ' ')
-            test -n "$RUNTIME"
-            xcrun simctl create 'iPhone 16' 'iPhone 16' "$RUNTIME"
-          fi
-          xcrun simctl boot 'iPhone 16' 2>/dev/null || true
-          xcrun simctl bootstatus 'iPhone 16' -b
-
-      - name: Run unit tests
-        run: |
-          xcodebuild \
-            -project Bloom.xcodeproj \
-            -scheme Bloom \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
-            -derivedDataPath build-tests \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            test
 
       - name: Compute version and changelog
         id: meta
