@@ -118,8 +118,129 @@ final class CycleEngineTests: XCTestCase {
         )
     }
 
-    private func date(_ day: Int) throws -> Date {
-        try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: day)))
+    func testDefaultPredictionRangesContainTheirEstimates() throws {
+        let status = engine.status(
+            for: try date(10),
+            settings: settings(lastPeriodStart: try date(1)),
+            records: [:]
+        )
+
+        XCTAssertTrue(status.nextPeriodRange.contains(status.nextPeriodStartDate))
+        XCTAssertTrue(status.fertileRange.contains(status.currentFertileStart))
+        XCTAssertTrue(status.fertileRange.contains(status.currentFertileEnd))
+        XCTAssertTrue(status.ovulationRange.contains(status.estimatedOvulationDate))
+        XCTAssertEqual(status.confidence, .low)
+    }
+
+    func testDisabledPredictionsAreUnavailable() throws {
+        let status = engine.status(
+            for: try date(10),
+            settings: settings(lastPeriodStart: try date(1)),
+            records: [:],
+            predictionsEnabled: false
+        )
+
+        XCTAssertFalse(status.isPredictionAvailable)
+        XCTAssertEqual(status.confidence, .low)
+    }
+
+    func testPersonalLutealLengthUpdatesEstimatedOvulation() throws {
+        let ovulationDate = try date(15)
+        let nextPeriod = try date(1, month: 1, year: 2027)
+        let referenceDate = try date(10, month: 1, year: 2027)
+        var records = periodRecords([nextPeriod])
+        let ovulationKey = engine.dayKey(for: ovulationDate)
+        records[ovulationKey] = DayRecord(
+            id: ovulationKey,
+            ovulation: OvulationEntry(method: .lhTest, loggedAt: ovulationDate)
+        )
+        let settings = settings(lastPeriodStart: nextPeriod)
+
+        let status = engine.status(
+            for: referenceDate,
+            settings: settings,
+            records: records
+        )
+
+        XCTAssertEqual(engine.estimatedLutealLength(from: records, referenceDate: referenceDate), 17)
+        XCTAssertEqual(engine.dayKey(for: status.estimatedOvulationDate), "2027-01-14")
+    }
+
+    func testCurrentCycleLHEvidenceSetsOvulationRange() throws {
+        let periodStart = try date(1, month: 1, year: 2027)
+        let ovulationDate = try date(5, month: 1, year: 2027)
+        let referenceDate = try date(10, month: 1, year: 2027)
+        var records = periodRecords([periodStart])
+        let ovulationKey = engine.dayKey(for: ovulationDate)
+        records[ovulationKey] = DayRecord(
+            id: ovulationKey,
+            ovulation: OvulationEntry(method: .lhTest, loggedAt: ovulationDate)
+        )
+
+        let status = engine.status(
+            for: referenceDate,
+            settings: settings(lastPeriodStart: periodStart),
+            records: records
+        )
+
+        XCTAssertEqual(status.ovulationEvidence?.date, ovulationDate)
+        XCTAssertEqual(status.ovulationEvidence?.method, .lhTest)
+        XCTAssertEqual(engine.dayKey(for: status.ovulationRange.start), "2027-01-03")
+        XCTAssertEqual(engine.dayKey(for: status.ovulationRange.end), "2027-01-07")
+        XCTAssertFalse(status.ovulationEvidence?.isClinicalConfirmation ?? true)
+        XCTAssertEqual(
+            engine.dayState(
+                for: try date(4, month: 1, year: 2027),
+                today: referenceDate,
+                settings: settings(lastPeriodStart: periodStart),
+                records: records
+            ),
+            .predictedFertile
+        )
+        XCTAssertEqual(
+            engine.dayState(
+                for: try date(19, month: 1, year: 2027),
+                today: referenceDate,
+                settings: settings(lastPeriodStart: periodStart),
+                records: records
+            ),
+            .future
+        )
+    }
+
+    func testRepeatedSymptomInSamePhaseCreatesLocalInsight() throws {
+        let settings = settings(lastPeriodStart: try date(1))
+        var records: [String: DayRecord] = [:]
+        for day in [2, 3] {
+            let date = try date(day)
+            let key = engine.dayKey(for: date)
+            records[key] = DayRecord(
+                id: key,
+                symptoms: SymptomEntry(symptoms: [.cramps], loggedAt: date)
+            )
+        }
+
+        let insight = engine.symptomInsight(
+            settings: settings,
+            records: records,
+            referenceDate: try date(10)
+        )
+
+        XCTAssertEqual(insight?.symptom, .cramps)
+        XCTAssertEqual(insight?.phase, .bleed)
+        XCTAssertEqual(insight?.count, 2)
+
+        let prospectiveInsight = engine.symptomInsight(
+            settings: settings,
+            records: records,
+            referenceDate: try date(10),
+            symptomStartDate: try date(3)
+        )
+        XCTAssertNil(prospectiveInsight)
+    }
+
+    private func date(_ day: Int, month: Int = 12, year: Int = 2026) throws -> Date {
+        try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
     }
 
     private func settings(lastPeriodStart: Date) -> CycleSettings {

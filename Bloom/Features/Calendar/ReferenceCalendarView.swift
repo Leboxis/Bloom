@@ -70,7 +70,8 @@ struct ReferenceCalendarView: View {
                                 today: store.today,
                                 settings: store.settings,
                                 records: store.records,
-                                highlightOvulation: true
+                                highlightOvulation: true,
+                                predictionsEnabled: store.predictionsEnabled
                             ),
                             record: store.record(for: date),
                             isToday: store.engine.calendar.isDate(date, inSameDayAs: store.today),
@@ -182,6 +183,13 @@ struct ReferenceDayCellView: View {
         let todayPrefix = isToday && state != .today
             ? L10n.t("Today", fr: "Aujourd’hui", lang: lang) + ". "
             : ""
-        return "\(todayPrefix)\(L10n.formatFullDate(date, lang: lang)). \(state.accessibilityLabel(lang: lang))"
+        let stateLabel: String
+        if let ovulation = record.ovulation {
+            let clue = "\(L10n.t("Ovulation clue", fr: "Indice d’ovulation", lang: lang)) · \(ovulation.method.localizedTitle(lang: lang))"
+            stateLabel = record.period == nil ? clue : "\(state.accessibilityLabel(lang: lang)) · \(clue)"
+        } else {
+            stateLabel = state.accessibilityLabel(lang: lang)
+        }
+        return "\(todayPrefix)\(L10n.formatFullDate(date, lang: lang)). \(stateLabel)"
     }
 }

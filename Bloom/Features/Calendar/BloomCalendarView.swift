@@ -32,7 +32,11 @@ struct BloomCalendarView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 32) {
                     // Recommendation / irregular cycle status card
-                    predictionInfoCard(status: status)
+                    if status.isPredictionAvailable {
+                        predictionInfoCard(status: status)
+                    } else {
+                        predictionsUnavailableCard
+                    }
 
                     ForEach(months) { month in
                         monthSection(month)
@@ -65,6 +69,18 @@ struct BloomCalendarView: View {
 
     // MARK: - Prediction Info / Past Cycles Card
 
+    private var predictionsUnavailableCard: some View {
+        HStack {
+            Text(L10n.t("Predictions paused", fr: "Prédictions en pause", lang: lang))
+                .font(BloomTypography.bodyMedium)
+                .foregroundStyle(BloomColors.textPrimary)
+            Spacer()
+            InfoButton(content: EvidenceTopic.context.content(lang: lang))
+        }
+        .padding(14)
+        .bloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCard)
+    }
+
     private func predictionInfoCard(status: CycleStatusSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
@@ -87,8 +103,8 @@ struct BloomCalendarView: View {
 
             if status.isIrregularCycle, let minC = status.minCycleLength, let maxC = status.maxCycleLength {
                 Text(L10n.t(
-                    "Your cycles vary between \(minC) and \(maxC) days. Bloom widens your predicted fertile window to adapt.",
-                    fr: "Vos cycles varient entre \(minC) et \(maxC) jours. Bloom élargit la fenêtre de fertilité prévue pour s’adapter.",
+                    "\(minC)–\(maxC) days · wider ranges",
+                    fr: "\(minC)–\(maxC) j · fourchettes élargies",
                     lang: lang
                 ))
                 .font(BloomTypography.micro)
@@ -96,8 +112,8 @@ struct BloomCalendarView: View {
                 .lineSpacing(2)
             } else if status.completedCyclesCount < 3 {
                 Text(L10n.t(
-                    "Recording at least 3 recent cycles (ideally 12 months) improves period, ovulation, and fertility predictions.",
-                    fr: "Enregistrer au moins les 3 derniers cycles (idéalement 12 mois) affine les prévisions de règles, d’ovulation et de fertilité.",
+                    "3 cycles improve estimates.",
+                    fr: "3 cycles affinent les estimations.",
                     lang: lang
                 ))
                 .font(BloomTypography.micro)
@@ -152,7 +168,8 @@ struct BloomCalendarView: View {
                                 today: store.today,
                                 settings: store.settings,
                                 records: store.records,
-                                highlightOvulation: true
+                                highlightOvulation: true,
+                                predictionsEnabled: store.predictionsEnabled
                             ),
                             record: store.record(for: date),
                             isToday: store.engine.calendar.isDate(date, inSameDayAs: store.today),
@@ -254,7 +271,14 @@ struct BloomDayCellView: View {
         let todayPrefix = isToday && state != .today
             ? L10n.t("Today", fr: "Aujourd’hui", lang: lang) + ". "
             : ""
-        return "\(todayPrefix)\(L10n.formatFullDate(date, lang: lang)). \(state.accessibilityLabel(lang: lang))"
+        let stateLabel: String
+        if let ovulation = record.ovulation {
+            let clue = "\(L10n.t("Ovulation clue", fr: "Indice d’ovulation", lang: lang)) · \(ovulation.method.localizedTitle(lang: lang))"
+            stateLabel = record.period == nil ? clue : "\(state.accessibilityLabel(lang: lang)) · \(clue)"
+        } else {
+            stateLabel = state.accessibilityLabel(lang: lang)
+        }
+        return "\(todayPrefix)\(L10n.formatFullDate(date, lang: lang)). \(stateLabel)"
     }
 }
 

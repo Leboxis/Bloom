@@ -32,9 +32,14 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 16) {
                 headerSection
 
-                currentPhaseCard(status: status)
+                if status.isPredictionAvailable {
+                    currentPhaseCard(status: status)
+                    predictionCard(status: status)
+                } else {
+                    predictionsUnavailableCard
+                }
 
-                nextPeriodCard(status: status)
+                PersonalInsightCard()
 
                 privacyBanner
 
@@ -157,6 +162,51 @@ struct TodayView: View {
 
     // MARK: - Next Period Card
 
+    @ViewBuilder
+    private func predictionCard(status: CycleStatusSnapshot) -> some View {
+        if store.preferences.trackingGoal == .conception {
+            fertileWindowCard(status: status)
+        } else {
+            nextPeriodCard(status: status)
+        }
+    }
+
+    private var predictionsUnavailableCard: some View {
+        HStack {
+            Text(L10n.t("Predictions paused", fr: "Prédictions en pause", lang: lang))
+                .font(BloomTypography.bodyLarge)
+                .foregroundStyle(BloomColors.textPrimary)
+            Spacer()
+            InfoButton(content: EvidenceTopic.context.content(lang: lang))
+        }
+        .padding(18)
+        .bloomCard(cornerRadius: BloomGeometry.cardRadius)
+    }
+
+    private func fertileWindowCard(status: CycleStatusSnapshot) -> some View {
+        ZStack(alignment: .topTrailing) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L10n.t("ESTIMATED FERTILE WINDOW", fr: "FENÊTRE FERTILE ESTIMÉE", lang: lang))
+                    .font(BloomTypography.overline)
+                    .tracking(1.2)
+                    .foregroundStyle(BloomColors.textSecondary)
+
+                Text(rangeSentence(status.fertileRange))
+                    .font(BloomTypography.bodyLarge)
+                    .foregroundStyle(BloomColors.textPrimary)
+
+                Text(status.confidence.localizedTitle(lang: lang))
+                    .font(BloomTypography.micro)
+                    .foregroundStyle(BloomColors.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+
+            InfoButton(content: EvidenceTopic.conception.content(lang: lang))
+        }
+        .bloomCard(cornerRadius: BloomGeometry.cardRadius)
+    }
+
     private func nextPeriodCard(status: CycleStatusSnapshot) -> some View {
         ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 6) {
@@ -165,23 +215,18 @@ struct TodayView: View {
                     .tracking(1.2)
                     .foregroundStyle(BloomColors.textSecondary)
 
-                Text(nextPeriodSentence(status: status))
+                Text(rangeSentence(status.nextPeriodRange))
                     .font(BloomTypography.bodyLarge)
                     .foregroundStyle(BloomColors.textPrimary)
+
+                Text(status.confidence.localizedTitle(lang: lang))
+                    .font(BloomTypography.micro)
+                    .foregroundStyle(BloomColors.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
 
-            Button {
-                activeSheet = .aboutCycle
-            } label: {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 18))
-                    .foregroundStyle(BloomColors.textTertiary)
-                    .padding(14)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.t("How predictions are calculated", fr: "Calcul des prévisions", lang: lang))
+            InfoButton(content: EvidenceTopic.prediction.content(lang: lang))
         }
         .bloomCard(cornerRadius: BloomGeometry.cardRadius)
     }
@@ -303,19 +348,16 @@ struct TodayView: View {
         .buttonStyle(.plain)
     }
 
-    private func nextPeriodSentence(status: CycleStatusSnapshot) -> String {
-        let dateText = L10n.formatDayMonth(status.nextPeriodStartDate, lang: lang)
-        if status.daysUntilNextPeriod == 0 {
-            return L10n.t("Expected today (\(dateText))", fr: "Prévues aujourd’hui (\(dateText))", lang: lang)
-        } else if status.daysUntilNextPeriod == 1 {
-            return L10n.t("In 1 day starting on \(dateText)", fr: "Dans 1 jour, à partir du \(dateText)", lang: lang)
-        } else {
-            return L10n.t(
-                "In \(status.daysUntilNextPeriod) days starting on \(dateText)",
-                fr: "Dans \(status.daysUntilNextPeriod) jours, à partir du \(dateText)",
-                lang: lang
-            )
+    private func rangeSentence(_ range: BloomDateRange) -> String {
+        if store.engine.calendar.isDate(range.start, inSameDayAs: range.end) {
+            return L10n.formatDayMonth(range.start, lang: lang)
         }
+        let endText = L10n.formatDayMonth(range.end, lang: lang)
+        if store.engine.calendar.isDate(range.start, equalTo: range.end, toGranularity: .month) {
+            let startDay = L10n.formatDate(range.start, format: "d", lang: lang)
+            return "\(startDay)–\(endText)"
+        }
+        return "\(L10n.formatDayMonth(range.start, lang: lang)) – \(endText)"
     }
 }
 
@@ -335,8 +377,8 @@ struct PrivacyDetailsSheet: View {
                 .foregroundStyle(BloomColors.textPrimary)
 
             Text(L10n.t(
-                "All cycle records, symptoms, intimacy logs, and personal notes are encrypted on-device with iOS file protection. Bloom has no accounts, no cloud sync, and zero third-party analytics.",
-                fr: "Tous vos cycles, symptômes, notes et données d’intimité sont chiffrés localement sur votre appareil via la protection de fichiers iOS. Bloom ne nécessite aucun compte, aucun serveur et n’intègre aucun traceur tiers.",
+                "Your entries stay encrypted on this device. No account, cloud sync or third-party analytics.",
+                fr: "Vos saisies restent chiffrées sur cet appareil. Sans compte, synchronisation cloud ni traceur tiers.",
                 lang: lang
             ))
             .font(BloomTypography.bodySmall)

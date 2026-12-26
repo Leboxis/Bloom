@@ -9,11 +9,15 @@ final class CycleStore {
     var settings: CycleSettings
     var records: [String: DayRecord]
     var trackingStartDate: Date
+    var preferences: UserPreferences
     var isUnlocked: Bool
     var lastAuthError: String?
+    var lastHealthKitError: String?
+    var lastHealthKitImportCount: Int?
 
     let engine: CycleEngine
     private let storageURL: URL
+    private let healthKitManager = HealthKitManager()
 
     init(calendar: Calendar = .current) {
         let engine = CycleEngine(calendar: calendar)
@@ -29,6 +33,7 @@ final class CycleStore {
             self.settings = loaded.settings
             self.records = loaded.records
             self.trackingStartDate = loaded.trackingStartDate
+            self.preferences = loaded.preferences ?? .default
             shouldPersistInitialSeed = false
         } else {
             let defaults = CycleSettings.defaultSettings(calendar: calendar)
@@ -36,6 +41,7 @@ final class CycleStore {
             self.settings = defaults
             self.trackingStartDate = defaults.lastPeriodStartDate
             self.records = Self.seedInitialRecords(settings: defaults, engine: engine)
+            self.preferences = .default
             shouldPersistInitialSeed = true
         }
 
@@ -50,15 +56,45 @@ final class CycleStore {
     // MARK: - Derived Snapshots
 
     var language: AppLanguage {
-        AppLanguage.from(name: settings.languageName)
+        let language = AppLanguage.from(name: settings.languageName)
+        if preferences.neutralLanguageEnabled && language == .fr {
+            return .frInclusive
+        }
+        return language
     }
 
     var today: Date {
         engine.startOfDay(Date())
     }
 
+    var predictionsEnabled: Bool {
+        preferences.hormoneContext.supportsOvulationPrediction
+    }
+
     var currentStatus: CycleStatusSnapshot {
-        engine.status(for: today, settings: settings, records: records)
+        engine.status(
+            for: today,
+            settings: settings,
+            records: records,
+            predictionsEnabled: predictionsEnabled
+        )
+    }
+
+    var symptomInsight: SymptomInsight? {
+        guard predictionsEnabled else { return nil }
+        let startDate = preferences.prospectiveSymptomTrackingEnabled
+            ? preferences.prospectiveSymptomTrackingStartDate
+            : nil
+        if preferences.prospectiveSymptomTrackingEnabled && startDate == nil {
+            return nil
+        }
+        return engine.symptomInsight(
+            settings: settings,
+            records: records,
+            referenceDate: today,
+            predictionsEnabled: predictionsEnabled,
+            symptomStartDate: startDate
+        )
     }
 
     func analytics(for range: AnalyticsTimeRange) -> AnalyticsSnapshot {
@@ -67,7 +103,8 @@ final class CycleStore {
             referenceDate: today,
             settings: settings,
             records: records,
-            trackingStartDate: trackingStartDate
+            trackingStartDate: trackingStartDate,
+            predictionsEnabled: predictionsEnabled
         )
     }
 
@@ -162,6 +199,31 @@ final class CycleStore {
         save()
     }
 
+    func logOvulation(on date: Date = Date(), method: OvulationMethod, notes: String = "") {
+        let key = engine.dayKey(for: date)
+        var current = records[key] ?? DayRecord(id: key)
+        current.ovulation = OvulationEntry(
+            method: method,
+            loggedAt: date,
+            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+        records[key] = current
+        let day = engine.startOfDay(date)
+        if day < trackingStartDate {
+            trackingStartDate = day
+        }
+        HapticManager.notification(.success, enabled: settings.hapticsEnabled)
+        save()
+    }
+
+    func clearOvulation(on date: Date) {
+        let key = engine.dayKey(for: date)
+        guard var current = records[key] else { return }
+        current.ovulation = nil
+        records[key] = current.hasAnyLog ? current : nil
+        save()
+    }
+
     // MARK: - Settings Mutations
 
     func updateCycleOptions(lastPeriodStart: Date, periodDuration: Int, cycleLength: Int) {
@@ -214,13 +276,57 @@ final class CycleStore {
         }
     }
 
+    func importHealthKitData() async {
+        lastHealthKitError = nil
+        lastHealthKitImportCount = nil
+
+        do {
+            let startDate = engine.calendar.date(byAdding: .month, value: -12, to: today) ?? today
+            let samples = try await healthKitManager.readOvulationIndicators(since: startDate)
+            var addedCount = 0
+
+            for sample in samples {
+                let day = engine.startOfDay(sample.date)
+                guard day <= today else { continue }
+                let key = engine.dayKey(for: day)
+                var current = records[key] ?? DayRecord(id: key)
+                guard current.ovulation == nil else { continue }
+                current.ovulation = OvulationEntry(method: sample.method, loggedAt: sample.date)
+                records[key] = current
+                addedCount += 1
+            }
+
+            preferences.healthKitImportEnabled = true
+            lastHealthKitImportCount = addedCount
+            save()
+        } catch let error as HealthKitImportError {
+            switch error {
+            case .unavailable:
+                lastHealthKitError = L10n.t(
+                    "Health is unavailable on this device.",
+                    fr: "Santé n’est pas disponible sur cet appareil.",
+                    lang: language
+                )
+            case .noSamples:
+                lastHealthKitError = L10n.t(
+                    "No compatible temperature found in the last 12 months.",
+                    fr: "Aucune température compatible trouvée sur les 12 derniers mois.",
+                    lang: language
+                )
+            }
+        } catch {
+            lastHealthKitError = error.localizedDescription
+        }
+    }
+
     // MARK: - Backup, Reset & Persistence
 
     func exportJSONString() -> String {
         let payload = BloomPersistencePayload(
             settings: settings,
             records: records,
-            trackingStartDate: trackingStartDate
+            trackingStartDate: trackingStartDate,
+            preferences: preferences
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -242,6 +348,7 @@ final class CycleStore {
         self.settings = payload.settings
         self.records = payload.records
         self.trackingStartDate = payload.trackingStartDate
+        self.preferences = payload.preferences ?? .default
         save()
     }
 
@@ -250,6 +357,9 @@ final class CycleStore {
         self.settings = fresh
         self.records = [:]
         self.trackingStartDate = engine.startOfDay(Date())
+        self.preferences = .default
+        self.lastHealthKitError = nil
+        self.lastHealthKitImportCount = nil
         HapticManager.notification(.warning, enabled: fresh.hapticsEnabled)
         save()
     }
@@ -258,7 +368,8 @@ final class CycleStore {
         let payload = BloomPersistencePayload(
             settings: settings,
             records: records,
-            trackingStartDate: trackingStartDate
+            trackingStartDate: trackingStartDate,
+            preferences: preferences
         )
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

@@ -4,6 +4,7 @@ struct CycleDonutView: View {
     let bleedDays: Int
     let follicularDays: Int
     let lutealDays: Int
+    let lutealRange: ClosedRange<Int>? = nil
     var lang: AppLanguage = .fr
 
     private let ringDiameter: CGFloat = 176
@@ -58,12 +59,12 @@ struct CycleDonutView: View {
             HStack(spacing: 8) {
                 legendColumn(color: BloomColors.accentBleed, name: L10n.t("Bleed", fr: "Règles", lang: lang), days: bleedDays)
                 legendColumn(color: BloomColors.accentFertile, name: L10n.t("Follicular", fr: "Folliculaire", lang: lang), days: follicularDays)
-                legendColumn(color: BloomColors.accentLuteal, name: L10n.t("Luteal", fr: "Lutéale", lang: lang), days: lutealDays)
+                legendColumn(color: BloomColors.accentLuteal, name: L10n.t("Luteal", fr: "Lutéale", lang: lang), days: lutealDays, range: lutealRange)
             }
         }
     }
 
-    private func legendColumn(color: Color, name: String, days: Int) -> some View {
+    private func legendColumn(color: Color, name: String, days: Int, range: ClosedRange<Int>? = nil) -> some View {
         VStack(spacing: 4) {
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 2.5, style: .continuous)
@@ -75,7 +76,8 @@ struct CycleDonutView: View {
                     .foregroundStyle(BloomColors.textPrimary)
             }
 
-            Text(L10n.t("\(days) days", fr: "\(days) jours", lang: lang))
+            Text(range.map { L10n.t("\($0.lowerBound)–\($0.upperBound) days", fr: "\($0.lowerBound)–\($0.upperBound) j", lang: lang) }
+                ?? L10n.t("\(days) days", fr: "\(days) jours", lang: lang))
                 .font(BloomTypography.micro)
                 .foregroundStyle(BloomColors.textSecondary)
         }

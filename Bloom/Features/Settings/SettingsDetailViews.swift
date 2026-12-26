@@ -208,7 +208,7 @@ struct DoctorsReportSheet: View {
     var body: some View {
         let lang = store.language
         let snapshot = store.analytics(for: .twelveMonths)
-        let summaryText = lang == .fr ? """
+        let summaryText = lang.isFrench ? """
         Bloom — Résumé personnel du cycle (12 mois)
         Durée moyenne du cycle : \(snapshot.averageCycleLength) jours
         Durée moyenne des règles : \(snapshot.averagePeriodDuration) jours

@@ -1,4 +1,5 @@
 ﻿import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(CycleStore.self) private var store
@@ -7,6 +8,9 @@ struct SettingsView: View {
     @State private var searchText: String = ""
     @State private var showResetConfirmation = false
     @State private var showDeleteConfirmation = false
+    @State private var showImportImporter = false
+    @State private var showImportConfirmation = false
+    @State private var pendingImportJSON: String?
     @State private var activeModal: SettingsModal?
     @State private var infoAlertTitle: String?
     @State private var infoAlertMessage: String = ""
@@ -58,7 +62,7 @@ struct SettingsView: View {
                     }
 
                     // My Data
-                    if matches("Manage Profiles", "Apple Health", "Backup", "Export", "Données", "Profils", "Santé", "Exporter") {
+                    if matches("Manage Profiles", "Apple Health", "Backup", "Export", "Privacy", "Données", "Profils", "Santé", "Exporter", "Confidentialité") {
                         settingsSection(L10n.t("My Data", fr: "Mes données", lang: lang)) {
                             settingsActionRow(
                                 icon: "person.2.fill",
@@ -76,34 +80,23 @@ struct SettingsView: View {
                                 )
                             }
                             divider
-                            settingsActionRow(
-                                icon: "apple.logo",
-                                color: BloomColors.accentFertile,
-                                title: L10n.t("Import from Apple Health", fr: "Importer depuis Apple Santé", lang: lang)
-                            ) {
-                                presentInfo(
-                                    L10n.t("Apple Health", fr: "Apple Santé", lang: lang),
-                                    L10n.t(
-                                        "Grant HealthKit menstrual cycle read access in iOS Settings to import past cycle entries.",
-                                        fr: "Autorisez la lecture du cycle menstruel dans Réglages iOS → Santé pour importer votre historique.",
-                                        lang: lang
-                                    )
+                            NavigationLink {
+                                PrivacyCenterView()
+                            } label: {
+                                settingsNavRow(
+                                    icon: "lock.shield.fill",
+                                    color: BloomColors.accentFertile,
+                                    title: L10n.t("Privacy & Health", fr: "Confidentialité & Santé", lang: lang)
                                 )
                             }
+                            .buttonStyle(.plain)
                             divider
                             settingsActionRow(
                                 icon: "doc.text.fill",
                                 color: BloomColors.accentFertile,
                                 title: L10n.t("Import from Bloom Backup", fr: "Importer une sauvegarde Bloom", lang: lang)
                             ) {
-                                presentInfo(
-                                    L10n.t("Import Backup", fr: "Importer une sauvegarde", lang: lang),
-                                    L10n.t(
-                                        "Select a Bloom JSON backup file previously exported from this device.",
-                                        fr: "Sélectionnez un fichier de sauvegarde JSON Bloom exporté depuis cet appareil.",
-                                        lang: lang
-                                    )
-                                )
+                                showImportImporter = true
                             }
                             divider
                             settingsActionRow(
@@ -130,15 +123,15 @@ struct SettingsView: View {
                     }
 
                     // App Preferences
-                    if matches("Language", "Langue", "Calendar Style", "Calendrier", "Light Mode", "Dark Mode", "Sombre", "Clair", "Haptic", "Vibration", "Data Options", "Messages", "Préférences") {
+                    if matches("Language", "Langue", "Calendar Style", "Calendrier", "Light Mode", "Dark Mode", "Sombre", "Clair", "Haptic", "Vibration", "Data Options", "Context", "Contexte", "Messages", "Préférences") {
                         settingsSection(L10n.t("App Preferences", fr: "Préférences", lang: lang)) {
                             settingsActionRow(
                                 icon: "globe",
                                 color: BloomColors.accentPrefs,
                                 title: L10n.t("Language", fr: "Langue", lang: lang),
-                                trailingText: store.settings.languageName
+                                trailingText: store.language.rawValue
                             ) {
-                                store.settings.languageName = (store.language == .fr) ? AppLanguage.en.rawValue : AppLanguage.fr.rawValue
+                                store.settings.languageName = (store.language == .en) ? AppLanguage.fr.rawValue : AppLanguage.en.rawValue
                                 HapticManager.selection(enabled: store.settings.hapticsEnabled)
                                 store.save()
                             }
@@ -184,6 +177,18 @@ struct SettingsView: View {
                                     icon: "slider.horizontal.3",
                                     color: BloomColors.accentPrefs,
                                     title: L10n.t("Manage Data Options", fr: "Options de cycle", lang: lang)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            divider
+                            NavigationLink {
+                                CycleContextView()
+                            } label: {
+                                settingsNavRow(
+                                    icon: "person.crop.circle",
+                                    color: BloomColors.accentPrefs,
+                                    title: L10n.t("Context & goals", fr: "Contexte & objectifs", lang: lang),
+                                    trailingText: store.preferences.trackingGoal.localizedTitle(lang: lang)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -234,7 +239,7 @@ struct SettingsView: View {
                     }
 
                     // About
-                    if matches("About Bloom", "About", "À propos") {
+                    if matches("About Bloom", "About", "À propos", "Sources", "Sciences") {
                         settingsSection(L10n.t("About", fr: "À propos", lang: lang)) {
                             NavigationLink {
                                 AboutBloomView()
@@ -249,6 +254,17 @@ struct SettingsView: View {
                                 }
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 12)
+                            }
+                            .buttonStyle(.plain)
+                            divider
+                            NavigationLink {
+                                EvidenceCenterView()
+                            } label: {
+                                settingsNavRow(
+                                    icon: "book.fill",
+                                    color: BloomColors.accentInfo,
+                                    title: L10n.t("Scientific sources", fr: "Sources scientifiques", lang: lang)
+                                )
                             }
                             .buttonStyle(.plain)
                         }
@@ -357,8 +373,8 @@ struct SettingsView: View {
                 Button(L10n.t("Cancel", fr: "Annuler", lang: lang), role: .cancel) {}
             } message: {
                 Text(L10n.t(
-                    "This permanently erases all local period, intimacy, symptom, and note records.",
-                    fr: "Cette action efface définitivement vos règles, symptômes, notes et données d’intimité locales.",
+                    "This permanently erases all local cycle records and ovulation clues.",
+                    fr: "Cette action efface définitivement vos cycles et indices d’ovulation locaux.",
                     lang: lang
                 ))
             }
@@ -377,6 +393,30 @@ struct SettingsView: View {
                     fr: "Bloom ne stocke aucun compte serveur. Cela supprime votre profil local et réinitialise l’app.",
                     lang: lang
                 ))
+            }
+            .confirmationDialog(
+                L10n.t("Import this backup?", fr: "Importer cette sauvegarde ?", lang: lang),
+                isPresented: $showImportConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.t("Replace local data", fr: "Remplacer les données locales", lang: lang), role: .destructive) {
+                    importPendingBackup()
+                }
+                Button(L10n.t("Cancel", fr: "Annuler", lang: lang), role: .cancel) {
+                    pendingImportJSON = nil
+                }
+            } message: {
+                Text(L10n.t(
+                    "Your current local data will be replaced.",
+                    fr: "Vos données locales actuelles seront remplacées.",
+                    lang: lang
+                ))
+            }
+            .fileImporter(
+                isPresented: $showImportImporter,
+                allowedContentTypes: [.json]
+            ) { result in
+                prepareBackupImport(result)
             }
             .alert(
                 infoAlertTitle ?? "",
@@ -592,6 +632,49 @@ struct SettingsView: View {
         Image(systemName: "chevron.right")
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(BloomColors.textTertiary)
+    }
+
+    private func prepareBackupImport(_ result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            let isSecurityScoped = url.startAccessingSecurityScopedResource()
+            defer {
+                if isSecurityScoped {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
+            do {
+                pendingImportJSON = try String(contentsOf: url, encoding: .utf8)
+                showImportConfirmation = true
+            } catch {
+                presentInfo(
+                    L10n.t("Import failed", fr: "Échec de l’import", lang: lang),
+                    error.localizedDescription
+                )
+            }
+        case .failure(let error):
+            presentInfo(
+                L10n.t("Import failed", fr: "Échec de l’import", lang: lang),
+                error.localizedDescription
+            )
+        }
+    }
+
+    private func importPendingBackup() {
+        guard let pendingImportJSON else { return }
+        do {
+            try store.importJSONString(pendingImportJSON)
+            self.pendingImportJSON = nil
+            presentInfo(
+                L10n.t("Backup imported", fr: "Sauvegarde importée", lang: lang),
+                L10n.t("Your local data is up to date.", fr: "Vos données locales sont à jour.", lang: lang)
+            )
+        } catch {
+            presentInfo(
+                L10n.t("Invalid Bloom backup", fr: "Sauvegarde Bloom invalide", lang: lang),
+                error.localizedDescription
+            )
+        }
     }
 
     private func presentInfo(_ title: String, _ message: String) {

@@ -68,18 +68,18 @@ struct AboutCycleSheet: View {
 
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L10n.t(
-                            "Bloom estimates your upcoming periods using your configured cycle length and period duration, anchored to the start date of your last logged period.",
-                            fr: "Bloom estime vos prochaines règles à partir de la date de début de vos dernières règles, de leur durée et de la longueur de votre cycle.",
+                            "Estimates use your period history and cycle settings.",
+                            fr: "Les estimations utilisent vos règles et vos réglages de cycle.",
                             lang: lang
                         ))
                         Text(L10n.t(
-                            "For best accuracy, record at least your last 3 cycles (ideally up to 12 months). Bloom automatically adapts to irregular cycles using a recency-weighted average and widens your predicted fertile window when cycle lengths vary.",
-                            fr: "Pour une précision optimale, enregistrez au moins vos 3 derniers cycles (voire les 12 derniers mois). Bloom s’adapte automatiquement aux cycles irréguliers par moyenne pondérée et élargit la fenêtre fertile estimée en cas de variation.",
+                            "Ranges widen when your cycles vary. Ovulation clues can refine the fertile window.",
+                            fr: "Les fourchettes s’élargissent si vos cycles varient. Les indices d’ovulation affinent la fenêtre fertile.",
                             lang: lang
                         ))
                         Text(L10n.t(
-                            "Your predicted ovulation is estimated around 14 days prior to your next expected period, with the fertile window spanning the days leading up to and just after ovulation.",
-                            fr: "L’ovulation est estimée environ 14 jours avant les prochaines règles attendues, entourée d’une fenêtre de fertilité mise en évidence sur le calendrier.",
+                            "Ovulation is never certain from an app estimate alone.",
+                            fr: "Une estimation dans une app ne permet jamais de certifier l’ovulation.",
                             lang: lang
                         ))
                     }
@@ -106,7 +106,7 @@ struct AboutCycleSheet: View {
                                         .foregroundStyle(BloomColors.textPrimary)
 
                                     if let url = URL(string: source.url) {
-                                        Link(lang == .fr ? source.titleFr : source.titleEn, destination: url)
+                                        Link(lang.isFrench ? source.titleFr : source.titleEn, destination: url)
                                             .font(BloomTypography.bodySmall)
                                             .foregroundStyle(BloomColors.accentBleed)
                                             .underline()

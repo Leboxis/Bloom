@@ -9,7 +9,7 @@ struct DayDetailSheet: View {
     @State private var activeLogSheet: LogAction?
 
     enum LogAction: Identifiable {
-        case period, intimacy, symptoms, note
+        case period, intimacy, symptoms, note, ovulation
         var id: Int { hashValue }
     }
 
@@ -28,6 +28,7 @@ struct DayDetailSheet: View {
                         dismiss()
                     }
                     Spacer()
+                    InfoButton(content: EvidenceTopic.prediction.content(lang: lang))
                 }
                 .padding(.top, 8)
 
@@ -51,6 +52,14 @@ struct DayDetailSheet: View {
                                 accent: BloomColors.accentBleed,
                                 title: "\(L10n.t("Period", fr: "Règles", lang: lang)) · \(period.flow.localizedTitle(lang: lang))",
                                 subtitle: period.notes.isEmpty ? nil : period.notes
+                            )
+                        }
+                        if let ovulation = record.ovulation {
+                            summaryRow(
+                                icon: "circle.dashed",
+                                accent: BloomColors.accentInfo,
+                                title: "\(L10n.t("Ovulation", fr: "Ovulation", lang: lang)) · \(ovulation.method.localizedTitle(lang: lang))",
+                                subtitle: ovulation.notes.isEmpty ? nil : ovulation.notes
                             )
                         }
                         if let intimacy = record.intimacy {
@@ -106,6 +115,10 @@ struct DayDetailSheet: View {
                             activeLogSheet = .note
                         }
                     }
+
+                    quickButton(L10n.t("Ovulation", fr: "Ovulation", lang: lang), icon: "circle.dashed", color: BloomColors.accentInfo) {
+                        activeLogSheet = .ovulation
+                    }
                 }
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
@@ -118,6 +131,7 @@ struct DayDetailSheet: View {
             case .intimacy: LogIntimacySheet(targetDate: date)
             case .symptoms: LogSymptomsSheet(targetDate: date)
             case .note: LogNoteSheet(targetDate: date)
+            case .ovulation: LogOvulationSheet(targetDate: date)
             }
         }
     }

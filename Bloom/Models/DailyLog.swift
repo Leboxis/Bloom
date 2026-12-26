@@ -61,6 +61,7 @@ struct DayRecord: Codable, Equatable, Identifiable, Sendable {
     var period: PeriodEntry?
     var intimacy: IntimacyEntry?
     var symptoms: SymptomEntry?
+    var ovulation: OvulationEntry?
     var notes: [NoteEntry]
 
     init(
@@ -68,21 +69,23 @@ struct DayRecord: Codable, Equatable, Identifiable, Sendable {
         period: PeriodEntry? = nil,
         intimacy: IntimacyEntry? = nil,
         symptoms: SymptomEntry? = nil,
+        ovulation: OvulationEntry? = nil,
         notes: [NoteEntry] = []
     ) {
         self.id = id
         self.period = period
         self.intimacy = intimacy
         self.symptoms = symptoms
+        self.ovulation = ovulation
         self.notes = notes
     }
 
     var hasAnyLog: Bool {
-        period != nil || intimacy != nil || symptoms != nil || !notes.isEmpty
+        period != nil || intimacy != nil || symptoms != nil || ovulation != nil || !notes.isEmpty
     }
 
     var hasNonPeriodLog: Bool {
-        intimacy != nil || symptoms != nil || !notes.isEmpty
+        intimacy != nil || symptoms != nil || ovulation != nil || !notes.isEmpty
     }
 }
 
@@ -119,4 +122,5 @@ struct BloomPersistencePayload: Codable, Sendable {
     var settings: CycleSettings
     var records: [String: DayRecord]
     var trackingStartDate: Date
+    var preferences: UserPreferences? = nil
 }

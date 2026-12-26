@@ -237,8 +237,25 @@ enum SymptomType: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    private var inclusiveFrenchTitle: String? {
+        switch self {
+        case .happy: "Bonne humeur"
+        case .upbeat: "Optimisme"
+        case .sensitive: "Sensibilité"
+        case .anxious: "Anxiété"
+        case .stressed: "Stress"
+        case .peaceful: "Apaisement"
+        case .highEnergy: "Énergie élevée"
+        case .exhausted: "Épuisement"
+        default: nil
+        }
+    }
+
     func localizedTitle(lang: AppLanguage) -> String {
-        guard lang == .fr else { return rawValue }
+        if lang == .frInclusive, let title = inclusiveFrenchTitle {
+            return title
+        }
+        guard lang.isFrench else { return rawValue }
         switch self {
         case .lightFlow: return "Flux léger"
         case .mediumFlow: return "Flux moyen"

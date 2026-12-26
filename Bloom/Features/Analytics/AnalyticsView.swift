@@ -24,19 +24,27 @@ struct AnalyticsView: View {
 
                 segmentedRangeControl
 
-                if snapshot.isIrregularCycle, let minC = snapshot.minCycleLength, let maxC = snapshot.maxCycleLength {
-                    irregularBanner(minCycle: minC, maxCycle: maxC)
-                } else if !snapshot.hasEnoughCyclesForPredictions {
-                    insufficientDataBanner
-                }
+                if snapshot.isPredictionAvailable {
+                    if snapshot.isIrregularCycle, let minC = snapshot.minCycleLength, let maxC = snapshot.maxCycleLength {
+                        irregularBanner(minCycle: minC, maxCycle: maxC)
+                    } else if !snapshot.hasEnoughCyclesForPredictions {
+                        insufficientDataBanner
+                    }
 
-                averageCycleSection(snapshot: snapshot)
+                    averageCycleSection(snapshot: snapshot)
+                } else {
+                    predictionsUnavailableBanner
+                }
 
                 kpiGrid(snapshot: snapshot)
 
-                upcomingSection(snapshot: snapshot)
+                if snapshot.isPredictionAvailable {
+                    upcomingSection(snapshot: snapshot)
+                }
 
                 periodInsightsSection(snapshot: snapshot)
+
+                PersonalInsightCard()
 
                 historySection(snapshot: snapshot)
 
@@ -116,6 +124,19 @@ struct AnalyticsView: View {
 
     // MARK: - Banners
 
+    private var predictionsUnavailableBanner: some View {
+        HStack {
+            Text(L10n.t("Predictions paused for this context", fr: "Prédictions en pause pour ce contexte", lang: lang))
+                .font(BloomTypography.caption)
+                .foregroundStyle(BloomColors.textSecondary)
+            Spacer()
+            InfoButton(content: EvidenceTopic.context.content(lang: lang))
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .bloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCardSecondary, showBorder: false)
+    }
+
     private var insufficientDataBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
@@ -125,8 +146,8 @@ struct AnalyticsView: View {
                     .padding(.top, 1)
 
                 Text(L10n.t(
-                    "Log at least your last 3 cycles (ideally up to 12 months) to unlock adaptive personalized predictions.",
-                    fr: "Enregistrez au moins vos 3 derniers cycles (idéalement les 12 derniers mois) pour activer des prévisions personnalisées et adaptatives.",
+                    "Add 3 cycles to personalize estimates.",
+                    fr: "Ajoutez 3 cycles pour affiner les estimations.",
                     lang: lang
                 ))
                 .font(BloomTypography.caption)
@@ -157,8 +178,8 @@ struct AnalyticsView: View {
                 .padding(.top, 1)
 
             Text(L10n.t(
-                "Irregular cycles detected (\(minCycle)–\(maxCycle) days). Predictions use a recency-weighted average and widened fertility window.",
-                fr: "Cycles irréguliers détectés (\(minCycle)–\(maxCycle) jours). Les prévisions utilisent une moyenne pondérée et une fenêtre de fertilité élargie.",
+                "\(minCycle)–\(maxCycle) days · wider ranges",
+                fr: "\(minCycle)–\(maxCycle) j · fourchettes élargies",
                 lang: lang
             ))
             .font(BloomTypography.caption)
@@ -174,14 +195,19 @@ struct AnalyticsView: View {
 
     private func averageCycleSection(snapshot: AnalyticsSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.t("Average Cycle", fr: "Cycle moyen", lang: lang))
-                .font(BloomTypography.sectionTitle)
-                .foregroundStyle(BloomColors.textPrimary)
+            HStack {
+                Text(L10n.t("Average Cycle", fr: "Cycle moyen", lang: lang))
+                    .font(BloomTypography.sectionTitle)
+                    .foregroundStyle(BloomColors.textPrimary)
+                Spacer()
+                InfoButton(content: EvidenceTopic.luteal.content(lang: lang))
+            }
 
             CycleDonutView(
                 bleedDays: snapshot.averagePeriodDuration,
                 follicularDays: snapshot.follicularDuration,
                 lutealDays: snapshot.lutealDuration,
+                lutealRange: snapshot.lutealRange,
                 lang: lang
             )
             .padding(24)
@@ -233,19 +259,20 @@ struct AnalyticsView: View {
     // MARK: - Grouped List Sections
 
     private func upcomingSection(snapshot: AnalyticsSnapshot) -> some View {
-        groupedSection(title: L10n.t("Upcoming", fr: "À venir", lang: lang)) {
+        groupedSection(
+            title: L10n.t("Upcoming", fr: "À venir", lang: lang),
+            info: EvidenceTopic.prediction.content(lang: lang)
+        ) {
             HStack {
                 Text(L10n.t("Next Period", fr: "Prochaines règles", lang: lang))
                     .font(BloomTypography.bodyMedium)
                     .foregroundStyle(BloomColors.textPrimary)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(snapshot.daysUntilNextPeriod == 0
-                         ? L10n.t("Today", fr: "Aujourd’hui", lang: lang)
-                         : L10n.t("In \(snapshot.daysUntilNextPeriod) days", fr: "Dans \(snapshot.daysUntilNextPeriod) j", lang: lang))
+                    Text(formattedRange(start: snapshot.nextPeriodRange.start, end: snapshot.nextPeriodRange.end))
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(BloomColors.accentBleed)
-                    Text("\(L10n.t("est.", fr: "est.", lang: lang)) \(formattedRange(start: snapshot.nextPeriodStart, end: snapshot.nextPeriodEnd))")
+                    Text(snapshot.confidence.localizedTitle(lang: lang))
                         .font(BloomTypography.micro)
                         .foregroundStyle(BloomColors.textSecondary)
                 }
@@ -260,7 +287,7 @@ struct AnalyticsView: View {
                     .font(BloomTypography.bodyMedium)
                     .foregroundStyle(BloomColors.textPrimary)
                 Spacer()
-                Text(L10n.formatDayMonth(snapshot.estimatedOvulationDate, lang: lang))
+                Text(formattedRange(start: snapshot.ovulationRange.start, end: snapshot.ovulationRange.end))
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(BloomColors.accentInfo)
             }
@@ -275,12 +302,10 @@ struct AnalyticsView: View {
                     .foregroundStyle(BloomColors.textPrimary)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(snapshot.daysUntilNextFertile == 0
-                         ? L10n.t("Today", fr: "Aujourd’hui", lang: lang)
-                         : L10n.t("In \(snapshot.daysUntilNextFertile) days", fr: "Dans \(snapshot.daysUntilNextFertile) j", lang: lang))
+                    Text(formattedRange(start: snapshot.fertileRange.start, end: snapshot.fertileRange.end))
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(BloomColors.accentFertile)
-                    Text("\(L10n.t("est.", fr: "est.", lang: lang)) \(formattedRange(start: snapshot.nextFertileStart, end: snapshot.nextFertileEnd))")
+                    Text(snapshot.confidence.localizedTitle(lang: lang))
                         .font(BloomTypography.micro)
                         .foregroundStyle(BloomColors.textSecondary)
                 }
@@ -375,11 +400,21 @@ struct AnalyticsView: View {
         }
     }
 
-    private func groupedSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func groupedSection<Content: View>(
+        title: String,
+        info: InfoContent? = nil,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(BloomTypography.sectionTitle)
-                .foregroundStyle(BloomColors.textPrimary)
+            HStack {
+                Text(title)
+                    .font(BloomTypography.sectionTitle)
+                    .foregroundStyle(BloomColors.textPrimary)
+                Spacer()
+                if let info {
+                    InfoButton(content: info)
+                }
+            }
 
             VStack(spacing: 0) {
                 content()
@@ -464,8 +499,8 @@ struct CycleHistoryDetailSheet: View {
             .bloomCard(cornerRadius: BloomGeometry.cardRadius)
 
             Text(L10n.t(
-                "As you record additional cycles (ideally 3 to 12 months), your cycle-by-cycle breakdown becomes progressively more precise.",
-                fr: "Plus vous enregistrez de cycles (idéalement de 3 à 12 mois), plus vos moyennes et prévisions deviennent précises.",
+                "More entries refine these estimates.",
+                fr: "Plus de saisies affinent ces estimations.",
                 lang: lang
             ))
             .font(BloomTypography.bodySmall)

@@ -24,6 +24,8 @@
     <true/>
     <key>NSFaceIDUsageDescription</key>
     <string>Bloom uses Face ID to keep your private cycle records locked on this device.</string>
+    <key>NSHealthShareUsageDescription</key>
+    <string>Bloom reads temperature samples only when you choose to import them as ovulation clues.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>
