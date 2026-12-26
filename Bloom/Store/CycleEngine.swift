@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 
 struct CyclePredictionModel: Sendable {
     let anchorStartDate: Date
@@ -116,6 +116,30 @@ struct CycleEngine {
         return clusters.map { cluster in
             let days = (calendar.dateComponents([.day], from: cluster.start, to: cluster.end).day ?? 0) + 1
             return (start: cluster.start, duration: max(1, min(14, days)))
+        }
+    }
+
+    static let globalAveragePeriodDuration = 5
+
+    /// Returns the user's average period duration from logged history, or the global average (5 days) if unavailable.
+    func defaultPastPeriodDuration(from records: [String: DayRecord], referenceDate: Date) -> Int {
+        let clusters = extractPeriodClusters(from: records, maxMonthsBack: 12, referenceDate: referenceDate)
+        guard !clusters.isEmpty else { return Self.globalAveragePeriodDuration }
+        let average = Double(clusters.map(\.duration).reduce(0, +)) / Double(clusters.count)
+        return max(1, min(14, Int(average.rounded())))
+    }
+
+    /// Returns consecutive period dates starting at `startDate` for `duration` days, capped at `maxDate`.
+    func periodDateRange(startingAt startDate: Date, duration: Int, cappedAt maxDate: Date) -> [Date] {
+        let start = startOfDay(startDate)
+        let cap = startOfDay(maxDate)
+        guard start <= cap else { return [] }
+        let clampedDuration = max(1, min(14, duration))
+        return (0..<clampedDuration).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: start), day <= cap else {
+                return nil
+            }
+            return day
         }
     }
 

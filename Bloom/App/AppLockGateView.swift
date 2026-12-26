@@ -1,7 +1,9 @@
-﻿import SwiftUI
+import SwiftUI
 
 struct AppLockGateView: View {
     @Environment(CycleStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var needsAutoAuth = true
 
     var body: some View {
         let lang = store.language
@@ -50,7 +52,14 @@ struct AppLockGateView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .bloomCanvasBackground()
-        .task {
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background {
+                needsAutoAuth = true
+            }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active, needsAutoAuth else { return }
+            needsAutoAuth = false
             await store.authenticateWithBiometrics()
         }
     }

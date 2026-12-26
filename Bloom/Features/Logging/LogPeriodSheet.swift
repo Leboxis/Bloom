@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 struct LogPeriodSheet: View {
     @Environment(CycleStore.self) private var store
@@ -15,7 +15,13 @@ struct LogPeriodSheet: View {
 
     private var lang: AppLanguage { store.language }
 
+    private var hasExistingPeriod: Bool {
+        store.record(for: targetDate).period != nil
+    }
+
     var body: some View {
+        let isRemoving = hasExistingPeriod && selectedFlow == nil
+
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
@@ -40,7 +46,7 @@ struct LogPeriodSheet: View {
                             isSelected: selectedFlow == flow,
                             accentColor: BloomColors.accentBleed
                         ) {
-                            selectedFlow = flow
+                            selectedFlow = (selectedFlow == flow) ? nil : flow
                             HapticManager.selection(enabled: store.settings.hapticsEnabled)
                         } leading: {
                             FlowDropsView(intensity: flow)
@@ -67,11 +73,17 @@ struct LogPeriodSheet: View {
         .bloomCanvasBackground()
         .safeAreaInset(edge: .bottom) {
             PrimaryCTAButton(
-                title: L10n.t("Save", fr: "Enregistrer", lang: lang),
-                isDisabled: selectedFlow == nil
+                title: isRemoving
+                    ? L10n.t("Remove Period", fr: "Annuler les règles", lang: lang)
+                    : L10n.t("Save", fr: "Enregistrer", lang: lang),
+                isDisabled: selectedFlow == nil && !hasExistingPeriod
             ) {
-                guard let flow = selectedFlow else { return }
-                store.logPeriod(on: targetDate, flow: flow, notes: notes)
+                if let flow = selectedFlow {
+                    store.logPeriod(on: targetDate, flow: flow, notes: notes)
+                } else if hasExistingPeriod {
+                    store.clearPeriod(on: targetDate)
+                    HapticManager.notification(.success, enabled: store.settings.hapticsEnabled)
+                }
                 dismiss()
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)

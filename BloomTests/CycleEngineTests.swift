@@ -295,6 +295,35 @@ final class CycleEngineTests: XCTestCase {
         XCTAssertNil(prospectiveInsight)
     }
 
+    func testDefaultPastPeriodDurationFallsBackToGlobalAverage() throws {
+        let duration = engine.defaultPastPeriodDuration(from: [:], referenceDate: try date(26))
+        XCTAssertEqual(duration, CycleEngine.globalAveragePeriodDuration)
+        XCTAssertEqual(duration, 5)
+    }
+
+    func testDefaultPastPeriodDurationUsesLoggedAverage() throws {
+        let records = periodRecords([
+            try date(1, month: 10), try date(2, month: 10), try date(3, month: 10), try date(4, month: 10),
+            try date(1, month: 11), try date(2, month: 11), try date(3, month: 11), try date(4, month: 11),
+            try date(5, month: 11), try date(6, month: 11)
+        ])
+        let duration = engine.defaultPastPeriodDuration(from: records, referenceDate: try date(26))
+        XCTAssertEqual(duration, 5)
+
+        let sevenDayRecords = periodRecords(try (1...7).map { try date($0, month: 11) })
+        XCTAssertEqual(engine.defaultPastPeriodDuration(from: sevenDayRecords, referenceDate: try date(26)), 7)
+    }
+
+    func testPeriodDateRangeSelectsFollowingDaysAndCapsAtToday() throws {
+        let start = try date(24)
+        let today = try date(26)
+        let cappedRange = engine.periodDateRange(startingAt: start, duration: 5, cappedAt: today)
+        XCTAssertEqual(cappedRange, [try date(24), try date(25), try date(26)])
+
+        let fullRange = engine.periodDateRange(startingAt: try date(10), duration: 4, cappedAt: today)
+        XCTAssertEqual(fullRange, [try date(10), try date(11), try date(12), try date(13)])
+    }
+
     private func date(_ day: Int, month: Int = 12, year: Int = 2026) throws -> Date {
         try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day)))
     }

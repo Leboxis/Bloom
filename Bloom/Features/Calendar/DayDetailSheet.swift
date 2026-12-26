@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 struct DayDetailSheet: View {
     @Environment(CycleStore.self) private var store
@@ -179,14 +179,39 @@ struct PastPeriodsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var startDate: Date = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
-    @State private var duration: Int = 5
+    @State private var displayedMonth: Date = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
+    @State private var duration: Int = CycleEngine.globalAveragePeriodDuration
     @State private var flow: FlowIntensity = .medium
-    @State private var addedCount: Int = 0
+    @State private var hasInitializedDuration = false
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
     private var lang: AppLanguage { store.language }
 
+    private var isoCalendar: Calendar {
+        var cal = store.engine.calendar
+        cal.firstWeekday = 2 // Monday
+        return cal
+    }
+
+    private var selectedDates: [Date] {
+        store.engine.periodDateRange(startingAt: startDate, duration: duration, cappedAt: store.today)
+    }
+
+    private var selectedDateSet: Set<Date> {
+        Set(selectedDates)
+    }
+
+    private var canGoToNextMonth: Bool {
+        guard let next = isoCalendar.date(byAdding: .month, value: 1, to: monthStart(for: displayedMonth)) else {
+            return false
+        }
+        return next <= monthStart(for: store.today)
+    }
+
     var body: some View {
         let clusters = store.engine.extractPeriodClusters(from: store.records, maxMonthsBack: 12, referenceDate: store.today)
+        let activeRange = selectedDates
 
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -214,21 +239,58 @@ struct PastPeriodsSheet: View {
                 .foregroundStyle(BloomColors.textSecondary)
                 .lineSpacing(3)
 
-                // Date Picker card
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L10n.t("Period start date", fr: "Date de début des règles", lang: lang))
-                        .font(BloomTypography.caption)
-                        .foregroundStyle(BloomColors.textSecondary)
+                // Interactive month calendar card with auto-selected period range
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text(L10n.t("Tap start day", fr: "Touchez le 1er jour", lang: lang))
+                            .font(BloomTypography.caption)
+                            .foregroundStyle(BloomColors.textSecondary)
 
-                    DatePicker(
-                        "",
-                        selection: $startDate,
-                        in: ...Date(),
-                        displayedComponents: .date
-                    )
-                    .datePickerStyle(.graphical)
-                    .tint(BloomColors.accentBleed)
-                    .environment(\.locale, lang.locale)
+                        Spacer()
+
+                        if let first = activeRange.first, let last = activeRange.last {
+                            Text("\(L10n.formatDayMonth(first, lang: lang)) – \(L10n.formatDayMonth(last, lang: lang))")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(BloomColors.accentBleed)
+                        }
+                    }
+
+                    HStack {
+                        Button {
+                            shiftMonth(by: -1)
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(BloomColors.textPrimary)
+                                .frame(width: 34, height: 34)
+                                .background(BloomColors.bgCardSecondary, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L10n.t("Previous month", fr: "Mois précédent", lang: lang))
+
+                        Spacer()
+
+                        Text(L10n.formatMonthYear(displayedMonth, lang: lang))
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(BloomColors.textPrimary)
+
+                        Spacer()
+
+                        Button {
+                            shiftMonth(by: 1)
+                        } label: {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(canGoToNextMonth ? BloomColors.textPrimary : BloomColors.textTertiary)
+                                .frame(width: 34, height: 34)
+                                .background(BloomColors.bgCardSecondary, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!canGoToNextMonth)
+                        .accessibilityLabel(L10n.t("Next month", fr: "Mois suivant", lang: lang))
+                    }
+
+                    monthGridView
                 }
                 .padding(16)
                 .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
@@ -250,11 +312,15 @@ struct PastPeriodsSheet: View {
                 .padding(16)
                 .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
 
-                PrimaryCTAButton(title: L10n.t("Add This Period", fr: "Ajouter ces règles", lang: lang)) {
-                    store.logPeriodRange(startDate: startDate, duration: duration, flow: flow)
-                    addedCount += 1
+                PrimaryCTAButton(
+                    title: L10n.t("Add This Period", fr: "Ajouter ces règles", lang: lang),
+                    isDisabled: activeRange.isEmpty
+                ) {
+                    store.logPeriodRange(startDate: startDate, duration: activeRange.count, flow: flow)
                     if let previous = store.engine.calendar.date(byAdding: .day, value: -store.settings.cycleLength, to: startDate) {
-                        startDate = previous
+                        let normalized = store.engine.startOfDay(previous)
+                        startDate = normalized
+                        displayedMonth = monthStart(for: normalized)
                     }
                 }
 
@@ -289,5 +355,99 @@ struct PastPeriodsSheet: View {
             .padding(.bottom, 32)
         }
         .bloomCanvasBackground()
+        .onAppear {
+            guard !hasInitializedDuration else { return }
+            hasInitializedDuration = true
+            duration = store.engine.defaultPastPeriodDuration(from: store.records, referenceDate: store.today)
+            let normalizedStart = store.engine.startOfDay(startDate)
+            startDate = min(normalizedStart, store.today)
+            displayedMonth = monthStart(for: startDate)
+        }
+    }
+
+    private var monthGridView: some View {
+        let weekdays = L10n.weekdaySymbols(lang: lang)
+        let days = daysForMonth(displayedMonth)
+        let selected = selectedDateSet
+
+        return LazyVGrid(columns: columns, spacing: 6) {
+            ForEach(Array(weekdays.enumerated()), id: \.offset) { _, symbol in
+                Text(symbol)
+                    .font(BloomTypography.micro)
+                    .foregroundStyle(BloomColors.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 2)
+            }
+
+            ForEach(Array(days.enumerated()), id: \.offset) { _, maybeDate in
+                if let date = maybeDate {
+                    let normalized = store.engine.startOfDay(date)
+                    let isFuture = normalized > store.today
+                    let isSelected = selected.contains(normalized)
+                    let isAlreadyLogged = store.record(for: normalized).period != nil
+                    let dayNumber = isoCalendar.component(.day, from: normalized)
+
+                    Button {
+                        startDate = normalized
+                        HapticManager.selection(enabled: store.settings.hapticsEnabled)
+                    } label: {
+                        ZStack {
+                            if isSelected {
+                                Circle()
+                                    .fill(BloomColors.accentBleed)
+                            } else if isAlreadyLogged {
+                                Circle()
+                                    .fill(BloomColors.accentBleed.opacity(0.18))
+                            }
+
+                            Text("\(dayNumber)")
+                                .font(.system(size: 14, weight: isSelected ? .semibold : .regular))
+                                .foregroundStyle(
+                                    isSelected
+                                        ? Color.white
+                                        : (isFuture ? BloomColors.textTertiary : BloomColors.textPrimary)
+                                )
+                        }
+                        .frame(width: 34, height: 34)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isFuture)
+                    .accessibilityLabel(L10n.formatFullDate(normalized, lang: lang))
+                    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+                } else {
+                    Color.clear
+                        .frame(height: 34)
+                }
+            }
+        }
+    }
+
+    private func monthStart(for date: Date) -> Date {
+        let comps = isoCalendar.dateComponents([.year, .month], from: date)
+        return isoCalendar.date(from: comps) ?? store.engine.startOfDay(date)
+    }
+
+    private func shiftMonth(by value: Int) {
+        guard let next = isoCalendar.date(byAdding: .month, value: value, to: monthStart(for: displayedMonth)) else {
+            return
+        }
+        if value > 0 && next > monthStart(for: store.today) { return }
+        displayedMonth = next
+        HapticManager.selection(enabled: store.settings.hapticsEnabled)
+    }
+
+    private func daysForMonth(_ monthDate: Date) -> [Date?] {
+        let start = monthStart(for: monthDate)
+        guard let dayRange = isoCalendar.range(of: .day, in: .month, for: start) else { return [] }
+        let weekday = isoCalendar.component(.weekday, from: start)
+        let leadingBlanks = (weekday + 5) % 7
+        var cells: [Date?] = Array(repeating: nil, count: leadingBlanks)
+        for day in dayRange {
+            if let date = isoCalendar.date(byAdding: .day, value: day - 1, to: start) {
+                cells.append(date)
+            }
+        }
+        return cells
     }
 }

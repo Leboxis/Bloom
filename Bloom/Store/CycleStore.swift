@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 import LocalAuthentication
 import Observation
 import SwiftUI
@@ -248,35 +248,42 @@ final class CycleStore {
     }
 
     func authenticateWithBiometrics() async {
+        lastAuthError = nil
         let context = LAContext()
         var error: NSError?
 
+        let policy: LAPolicy?
         if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-            do {
-                let success = try await context.evaluatePolicy(
-                    .deviceOwnerAuthenticationWithBiometrics,
-                    localizedReason: "Unlock Bloom to view your private cycle data."
-                )
-                isUnlocked = success
-                lastAuthError = success ? nil : "Authentication failed."
-            } catch {
-                lastAuthError = error.localizedDescription
-            }
+            policy = .deviceOwnerAuthenticationWithBiometrics
         } else if context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
-            do {
-                let success = try await context.evaluatePolicy(
-                    .deviceOwnerAuthentication,
-                    localizedReason: "Unlock Bloom to view your private cycle data."
-                )
-                isUnlocked = success
-                lastAuthError = success ? nil : "Authentication failed."
-            } catch {
-                lastAuthError = error.localizedDescription
-            }
+            policy = .deviceOwnerAuthentication
         } else {
+            policy = nil
+        }
+
+        guard let policy else {
             // Simulator / device without biometrics configured
             isUnlocked = true
             lastAuthError = nil
+            return
+        }
+
+        do {
+            let success = try await context.evaluatePolicy(
+                policy,
+                localizedReason: "Unlock Bloom to view your private cycle data."
+            )
+            isUnlocked = success
+            lastAuthError = success ? nil : "Authentication failed."
+        } catch let laError as LAError {
+            switch laError.code {
+            case .notInteractive, .userCancel, .appCancel, .systemCancel:
+                lastAuthError = nil
+            default:
+                lastAuthError = laError.localizedDescription
+            }
+        } catch {
+            lastAuthError = error.localizedDescription
         }
     }
 

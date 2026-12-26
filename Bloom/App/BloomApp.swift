@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 @main
 struct BloomApp: App {
@@ -19,6 +19,7 @@ struct BloomApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .background && store.settings.faceIDEnabled {
                     store.isUnlocked = false
+                    store.lastAuthError = nil
                 }
             }
         }
