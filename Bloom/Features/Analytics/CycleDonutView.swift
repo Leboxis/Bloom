@@ -11,6 +11,20 @@ struct CycleDonutView: View {
     private let strokeWidth: CGFloat = 18
     private let angularGap: Double = 0.025
 
+    init(
+        bleedDays: Int,
+        follicularDays: Int,
+        lutealDays: Int,
+        lutealRange: ClosedRange<Int>? = nil,
+        lang: AppLanguage = .fr
+    ) {
+        self.bleedDays = bleedDays
+        self.follicularDays = follicularDays
+        self.lutealDays = lutealDays
+        self.lutealRange = lutealRange
+        self.lang = lang
+    }
+
     private var totalDays: Int {
         max(1, bleedDays + follicularDays + lutealDays)
     }
