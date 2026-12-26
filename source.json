@@ -19,7 +19,17 @@
       "iconURL": "https://raw.githubusercontent.com/Leboxis/Bloom/main/Bloom/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#7D3B54",
       "category": "lifestyle",
-      "versions": [],
+      "versions": [
+        {
+          "version": "1.0.4",
+          "buildVersion": "4",
+          "date": "2026-12-26T10:01:36Z",
+          "localizedDescription": "- Initial Bloom iOS SwiftUI app (11 views, dual calendar styles, Face ID lock, on-device JSON storage)\n- Official Bloom Lotus Velours app icon & SwiftUI vector mark",
+          "downloadURL": "https://github.com/Leboxis/Bloom/releases/download/v1.0.4/Bloom.ipa",
+          "size": 1345884,
+          "minOSVersion": "18.0"
+        }
+      ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {
