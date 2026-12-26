@@ -486,7 +486,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
         }
     }
 

@@ -121,7 +121,7 @@ struct BloomCalendarView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .bleedCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCard)
+        .bloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCard)
     }
 
     // MARK: - Floating Translucent Legend Pill

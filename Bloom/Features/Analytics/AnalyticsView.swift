@@ -146,7 +146,7 @@ struct AnalyticsView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .bleedCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCardSecondary, showBorder: false)
+        .bloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCardSecondary, showBorder: false)
     }
 
     private func irregularBanner(minCycle: Int, maxCycle: Int) -> some View {
@@ -167,7 +167,7 @@ struct AnalyticsView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .bleedCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.accentLuteal.opacity(0.10), showBorder: false)
+        .bloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.accentLuteal.opacity(0.10), showBorder: false)
     }
 
     // MARK: - Average Cycle Donut Card
@@ -186,7 +186,7 @@ struct AnalyticsView: View {
             )
             .padding(24)
             .frame(maxWidth: .infinity)
-            .bleedCard(cornerRadius: BloomGeometry.analyticsCardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.analyticsCardRadius)
         }
     }
 
@@ -209,7 +209,7 @@ struct AnalyticsView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
 
             VStack(alignment: .leading, spacing: 12) {
                 IconBadgeView(systemImage: "calendar", color: BloomColors.accentLuteal)
@@ -226,7 +226,7 @@ struct AnalyticsView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
         }
     }
 
@@ -384,7 +384,7 @@ struct AnalyticsView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
         }
     }
 
@@ -461,7 +461,7 @@ struct CycleHistoryDetailSheet: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
 
             Text(L10n.t(
                 "As you record additional cycles (ideally 3 to 12 months), your cycle-by-cycle breakdown becomes progressively more precise.",

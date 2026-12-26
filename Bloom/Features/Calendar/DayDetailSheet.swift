@@ -43,7 +43,7 @@ struct DayDetailSheet: View {
                             .foregroundStyle(BloomColors.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(16)
-                            .bleedCard(cornerRadius: BloomGeometry.rowRadius)
+                            .bloomCard(cornerRadius: BloomGeometry.rowRadius)
                     } else {
                         if let period = record.period {
                             summaryRow(
@@ -138,7 +138,7 @@ struct DayDetailSheet: View {
             Spacer()
         }
         .padding(14)
-        .bleedCard(cornerRadius: BloomGeometry.rowRadius)
+        .bloomCard(cornerRadius: BloomGeometry.rowRadius)
     }
 
     private func quickButton(_ title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
@@ -153,7 +153,7 @@ struct DayDetailSheet: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 46)
-            .bleedCard(cornerRadius: BloomGeometry.chipRadius)
+            .bloomCard(cornerRadius: BloomGeometry.chipRadius)
         }
         .buttonStyle(.plain)
     }
@@ -217,7 +217,7 @@ struct PastPeriodsSheet: View {
                     .environment(\.locale, lang.locale)
                 }
                 .padding(16)
-                .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
+                .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
 
                 // Duration stepper
                 HStack {
@@ -234,7 +234,7 @@ struct PastPeriodsSheet: View {
                         .labelsHidden()
                 }
                 .padding(16)
-                .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
+                .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
 
                 PrimaryCTAButton(title: L10n.t("Add This Period", fr: "Ajouter ces règles", lang: lang)) {
                     store.logPeriodRange(startDate: startDate, duration: duration, flow: flow)
@@ -265,7 +265,7 @@ struct PastPeriodsSheet: View {
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
-                            .bleedCard(cornerRadius: BloomGeometry.chipRadius)
+                            .bloomCard(cornerRadius: BloomGeometry.chipRadius)
                         }
                     }
                     .padding(.top, 4)

@@ -39,7 +39,7 @@ struct AppMessagesSheet: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
 
             Spacer()
 
@@ -99,7 +99,7 @@ struct CalendarStylePickerView: View {
                             }
                         }
                         .padding(16)
-                        .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
+                        .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
                     }
                     .buttonStyle(.plain)
                 }
@@ -172,7 +172,7 @@ struct ExportBackupSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
             }
-            .bleedCard(cornerRadius: BloomGeometry.rowRadius)
+            .bloomCard(cornerRadius: BloomGeometry.rowRadius)
 
             HStack(spacing: 12) {
                 ShareLink(item: json) {
@@ -181,7 +181,7 @@ struct ExportBackupSheet: View {
                         .foregroundStyle(BloomColors.textPrimary)
                         .frame(maxWidth: .infinity)
                         .frame(height: BloomGeometry.ctaHeight)
-                        .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
+                        .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
                 }
 
                 PrimaryCTAButton(
@@ -250,7 +250,7 @@ struct DoctorsReportSheet: View {
                 .lineSpacing(5)
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+                .bloomCard(cornerRadius: BloomGeometry.cardRadius)
 
             Spacer()
 

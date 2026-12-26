@@ -59,7 +59,7 @@ struct AboutCycleSheet: View {
                         }
                     }
                     .padding(18)
-                    .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+                    .bloomCard(cornerRadius: BloomGeometry.cardRadius)
                 }
 
                 // HOW PREDICTIONS ARE CALCULATED

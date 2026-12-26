@@ -152,7 +152,7 @@ struct TodayView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.t("About your cycle", fr: "À propos de votre cycle", lang: lang))
         }
-        .bleedCard(cornerRadius: BloomGeometry.heroRadius)
+        .bloomCard(cornerRadius: BloomGeometry.heroRadius)
     }
 
     // MARK: - Next Period Card
@@ -183,7 +183,7 @@ struct TodayView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.t("How predictions are calculated", fr: "Calcul des prévisions", lang: lang))
         }
-        .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+        .bloomCard(cornerRadius: BloomGeometry.cardRadius)
     }
 
     // MARK: - Privacy Banner
@@ -212,7 +212,7 @@ struct TodayView: View {
                     .foregroundStyle(BloomColors.textTertiary)
             }
             .padding(16)
-            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
         }
         .buttonStyle(.plain)
     }
@@ -298,7 +298,7 @@ struct TodayView: View {
             .padding(16)
             .frame(maxWidth: .infinity)
             .frame(height: 112)
-            .bleedCard(cornerRadius: BloomGeometry.cardRadius)
+            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
         }
         .buttonStyle(.plain)
     }

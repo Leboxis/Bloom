@@ -70,7 +70,7 @@ struct DataOptionsView: View {
                     }
                 }
                 .padding(16)
-                .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
+                .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
 
                 // Card 2: Period Duration
                 stepperCard(
@@ -124,7 +124,7 @@ struct DataOptionsView: View {
                             .foregroundStyle(BloomColors.textTertiary)
                     }
                     .padding(14)
-                    .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
+                    .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
                 }
                 .buttonStyle(.plain)
 
@@ -145,7 +145,7 @@ struct DataOptionsView: View {
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .bleedCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCardSecondary, showBorder: false)
+                .bloomCard(cornerRadius: BloomGeometry.ctaRadius, fill: BloomColors.bgCardSecondary, showBorder: false)
                 .padding(.top, 4)
             }
             .padding(.horizontal, BloomGeometry.horizontalPadding)
@@ -248,6 +248,6 @@ struct DataOptionsView: View {
             .background(BloomColors.bgCardSecondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .padding(16)
-        .bleedCard(cornerRadius: BloomGeometry.ctaRadius)
+        .bloomCard(cornerRadius: BloomGeometry.ctaRadius)
     }
 }
