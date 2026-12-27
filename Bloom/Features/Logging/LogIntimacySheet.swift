@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 struct LogIntimacySheet: View {
     @Environment(CycleStore.self) private var store
@@ -13,6 +13,11 @@ struct LogIntimacySheet: View {
     init(targetDate: Date = Date()) {
         self.targetDate = targetDate
     }
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
 
     private var lang: AppLanguage { store.language }
 
@@ -34,7 +39,7 @@ struct LogIntimacySheet: View {
                     .font(BloomTypography.sheetTitle)
                     .foregroundStyle(BloomColors.textPrimary)
 
-                VStack(spacing: 10) {
+                LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(IntimacyProtection.allCases) { option in
                         BloomRadioRow(
                             title: option.localizedTitle(lang: lang),

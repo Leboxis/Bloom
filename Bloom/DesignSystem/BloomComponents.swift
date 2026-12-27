@@ -138,29 +138,34 @@ struct BloomRadioRow<Leading: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 leading()
 
                 Text(title)
-                    .font(BloomTypography.bodyLarge)
+                    .font(BloomTypography.bodyMedium)
                     .foregroundStyle(BloomColors.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 ZStack {
                     Circle()
                         .stroke(isSelected ? accentColor : BloomColors.borderSubtle, lineWidth: 1.5)
-                        .frame(width: 22, height: 22)
+                        .frame(width: 20, height: 20)
 
                     if isSelected {
                         Circle()
                             .fill(accentColor)
-                            .frame(width: 12, height: 12)
+                            .frame(width: 10, height: 10)
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(height: BloomGeometry.radioRowHeight)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: BloomGeometry.radioRowHeight, maxHeight: .infinity)
             .bloomCard(cornerRadius: BloomGeometry.rowRadius)
             .overlay(
                 RoundedRectangle(cornerRadius: BloomGeometry.rowRadius, style: .continuous)

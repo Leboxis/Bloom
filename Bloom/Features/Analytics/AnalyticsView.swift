@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 struct AnalyticsView: View {
     @Environment(CycleStore.self) private var store
@@ -255,143 +255,114 @@ struct AnalyticsView: View {
         }
     }
 
-    // MARK: - Grouped List Sections
+    // MARK: - Horizontal Metric Grid Sections (max 3 per row)
+
+    private var twoColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
+    }
+
+    private var threeColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+    }
 
     private func upcomingSection(snapshot: AnalyticsSnapshot) -> some View {
-        groupedSection(
+        gridSection(
             title: L10n.t("Upcoming", fr: "À venir", lang: lang),
-            info: EvidenceTopic.prediction.content(lang: lang)
+            info: EvidenceTopic.prediction.content(lang: lang),
+            columns: threeColumns
         ) {
-            HStack {
-                Text(L10n.t("Next Period", fr: "Prochaines règles", lang: lang))
-                    .font(BloomTypography.bodyMedium)
-                    .foregroundStyle(BloomColors.textPrimary)
-                Spacer()
-                Text(formattedDate(snapshot.nextPeriodStart))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(BloomColors.accentBleed)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-
-            Divider().overlay(BloomColors.borderSubtle).padding(.leading, 16)
-
-            HStack {
-                Text(L10n.t("Estimated Ovulation", fr: "Ovulation estimée", lang: lang))
-                    .font(BloomTypography.bodyMedium)
-                    .foregroundStyle(BloomColors.textPrimary)
-                Spacer()
-                Text(formattedDate(snapshot.estimatedOvulationDate))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(BloomColors.accentInfo)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-
-            Divider().overlay(BloomColors.borderSubtle).padding(.leading, 16)
-
-            HStack {
-                Text(L10n.t("Estimated Fertility Start", fr: "Début de fertilité estimé", lang: lang))
-                    .font(BloomTypography.bodyMedium)
-                    .foregroundStyle(BloomColors.textPrimary)
-                Spacer()
-                Text(formattedDate(snapshot.nextFertileStart))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(BloomColors.accentFertile)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            metricTile(
+                label: L10n.t("Next Period", fr: "Prochaines règles", lang: lang),
+                value: formattedDate(snapshot.nextPeriodStart),
+                valueColor: BloomColors.accentBleed
+            )
+            metricTile(
+                label: L10n.t("Estimated Ovulation", fr: "Ovulation estimée", lang: lang),
+                value: formattedDate(snapshot.estimatedOvulationDate),
+                valueColor: BloomColors.accentInfo
+            )
+            metricTile(
+                label: L10n.t("Estimated Fertility Start", fr: "Début de fertilité estimé", lang: lang),
+                value: formattedDate(snapshot.nextFertileStart),
+                valueColor: BloomColors.accentFertile
+            )
         }
     }
 
     private func periodInsightsSection(snapshot: AnalyticsSnapshot) -> some View {
-        groupedSection(title: L10n.t("Period Insights", fr: "Aperçu des règles", lang: lang)) {
-            HStack {
-                Text(L10n.t("Most Common Flow", fr: "Flux le plus fréquent", lang: lang))
-                    .font(BloomTypography.bodyMedium)
-                    .foregroundStyle(BloomColors.textPrimary)
-                Spacer()
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(BloomColors.accentBleed)
-                        .frame(width: 8, height: 8)
-                    Text(snapshot.mostCommonFlow?.localizedTitle(lang: lang) ?? "--")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(BloomColors.textPrimary)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-
-            Divider().overlay(BloomColors.borderSubtle).padding(.leading, 16)
-
-            metricRow(label: L10n.t("Heavy Flow Days", fr: "Jours de flux abondant", lang: lang), value: "\(snapshot.heavyFlowDays)")
-
-            Divider().overlay(BloomColors.borderSubtle).padding(.leading, 16)
-
-            metricRow(label: L10n.t("Extra Heavy Flow Days", fr: "Jours de flux très abondant", lang: lang), value: "\(snapshot.extraHeavyFlowDays)")
+        gridSection(
+            title: L10n.t("Period Insights", fr: "Aperçu des règles", lang: lang),
+            columns: threeColumns
+        ) {
+            metricTile(
+                label: L10n.t("Most Common Flow", fr: "Flux le plus fréquent", lang: lang),
+                value: snapshot.mostCommonFlow?.localizedTitle(lang: lang) ?? "--",
+                showDot: true
+            )
+            metricTile(
+                label: L10n.t("Heavy Flow Days", fr: "Jours de flux abondant", lang: lang),
+                value: "\(snapshot.heavyFlowDays)"
+            )
+            metricTile(
+                label: L10n.t("Extra Heavy Flow Days", fr: "Jours de flux très abondant", lang: lang),
+                value: "\(snapshot.extraHeavyFlowDays)"
+            )
         }
     }
 
     private func historySection(snapshot: AnalyticsSnapshot) -> some View {
-        groupedSection(title: L10n.t("Cycle & Period History", fr: "Historique des cycles", lang: lang)) {
+        gridSection(
+            title: L10n.t("Cycle & Period History", fr: "Historique des cycles", lang: lang),
+            columns: twoColumns
+        ) {
             Button {
                 showingHistorySheet = .cycle
             } label: {
-                HStack {
-                    Text(L10n.t("Average Cycle", fr: "Cycle moyen", lang: lang))
-                        .font(BloomTypography.bodyMedium)
-                        .foregroundStyle(BloomColors.textPrimary)
-                    Spacer()
-                    Text(L10n.t("\(snapshot.averageCycleLength) days", fr: "\(snapshot.averageCycleLength) jours", lang: lang))
-                        .font(BloomTypography.bodyMedium)
-                        .foregroundStyle(BloomColors.textSecondary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(BloomColors.textTertiary)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                metricTile(
+                    label: L10n.t("Average Cycle", fr: "Cycle moyen", lang: lang),
+                    value: L10n.t("\(snapshot.averageCycleLength) days", fr: "\(snapshot.averageCycleLength) jours", lang: lang),
+                    showChevron: true
+                )
             }
             .buttonStyle(.plain)
-
-            Divider().overlay(BloomColors.borderSubtle).padding(.leading, 16)
 
             Button {
                 showingHistorySheet = .period
             } label: {
-                HStack {
-                    Text(L10n.t("Average Period", fr: "Durée moyenne des règles", lang: lang))
-                        .font(BloomTypography.bodyMedium)
-                        .foregroundStyle(BloomColors.textPrimary)
-                    Spacer()
-                    Text(L10n.t("\(snapshot.averagePeriodDuration) days", fr: "\(snapshot.averagePeriodDuration) jours", lang: lang))
-                        .font(BloomTypography.bodyMedium)
-                        .foregroundStyle(BloomColors.textSecondary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(BloomColors.textTertiary)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                metricTile(
+                    label: L10n.t("Average Period", fr: "Durée moyenne des règles", lang: lang),
+                    value: L10n.t("\(snapshot.averagePeriodDuration) days", fr: "\(snapshot.averagePeriodDuration) jours", lang: lang),
+                    showChevron: true
+                )
             }
             .buttonStyle(.plain)
         }
     }
 
     private func loggingActivitySection(snapshot: AnalyticsSnapshot) -> some View {
-        groupedSection(title: L10n.t("Logging Activity", fr: "Activité de suivi", lang: lang)) {
-            metricRow(label: L10n.t("Period Days Logged", fr: "Jours de règles notés", lang: lang), value: "\(snapshot.periodDaysLogged)")
-            Divider().overlay(BloomColors.borderSubtle).padding(.leading, 16)
-            metricRow(label: L10n.t("Symptom Logs", fr: "Entrées symptômes", lang: lang), value: "\(snapshot.symptomLogsCount)")
-            Divider().overlay(BloomColors.borderSubtle).padding(.leading, 16)
-            metricRow(label: L10n.t("Intimacy Logs", fr: "Entrées intimité", lang: lang), value: "\(snapshot.intimacyLogsCount)")
+        gridSection(
+            title: L10n.t("Logging Activity", fr: "Activité de suivi", lang: lang),
+            columns: threeColumns
+        ) {
+            metricTile(
+                label: L10n.t("Period Days Logged", fr: "Jours de règles notés", lang: lang),
+                value: "\(snapshot.periodDaysLogged)"
+            )
+            metricTile(
+                label: L10n.t("Symptom Logs", fr: "Entrées symptômes", lang: lang),
+                value: "\(snapshot.symptomLogsCount)"
+            )
+            metricTile(
+                label: L10n.t("Intimacy Logs", fr: "Entrées intimité", lang: lang),
+                value: "\(snapshot.intimacyLogsCount)"
+            )
         }
     }
 
-    private func groupedSection<Content: View>(
+    private func gridSection<Content: View>(
         title: String,
         info: InfoContent? = nil,
+        columns: [GridItem],
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -405,25 +376,50 @@ struct AnalyticsView: View {
                 }
             }
 
-            VStack(spacing: 0) {
+            LazyVGrid(columns: columns, spacing: 10) {
                 content()
             }
-            .bloomCard(cornerRadius: BloomGeometry.cardRadius)
         }
     }
 
-    private func metricRow(label: String, value: String) -> some View {
-        HStack {
+    private func metricTile(
+        label: String,
+        value: String,
+        valueColor: Color = BloomColors.textPrimary,
+        showDot: Bool = false,
+        showChevron: Bool = false
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                if showDot {
+                    Circle()
+                        .fill(BloomColors.accentBleed)
+                        .frame(width: 7, height: 7)
+                }
+
+                Text(value)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .foregroundStyle(valueColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+
+                if showChevron {
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(BloomColors.textTertiary)
+                }
+            }
+
             Text(label)
-                .font(BloomTypography.bodyMedium)
-                .foregroundStyle(BloomColors.textPrimary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 15, weight: .medium))
+                .font(BloomTypography.micro)
                 .foregroundStyle(BloomColors.textSecondary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .bloomCard(cornerRadius: BloomGeometry.cardRadius)
     }
 
     private func formattedDate(_ date: Date) -> String {

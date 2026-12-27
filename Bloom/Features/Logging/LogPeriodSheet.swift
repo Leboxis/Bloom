@@ -13,6 +13,11 @@ struct LogPeriodSheet: View {
         self.targetDate = targetDate
     }
 
+    private let columns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
+
     private var lang: AppLanguage { store.language }
 
     private var hasExistingPeriod: Bool {
@@ -39,7 +44,7 @@ struct LogPeriodSheet: View {
                     .font(BloomTypography.sheetTitle)
                     .foregroundStyle(BloomColors.textPrimary)
 
-                VStack(spacing: 10) {
+                LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(FlowIntensity.allCases) { flow in
                         BloomRadioRow(
                             title: flow.localizedTitle(lang: lang),
